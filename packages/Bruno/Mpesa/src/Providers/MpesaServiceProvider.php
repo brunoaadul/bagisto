@@ -3,7 +3,6 @@
 namespace Bruno\Mpesa\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Bruno\Mpesa\lib\MpesaHelper;
 
 class MpesaServiceProvider extends ServiceProvider
 {
@@ -16,24 +15,24 @@ class MpesaServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__ . '/../Http/routes.php');
         
-        // Register all views
         $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'mpesa');
         
-        // Register translations
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'mpesa');
 
-        // Make views publishable
         $this->publishes([
             __DIR__ . '/../Resources/views' => resource_path('views/vendor/mpesa'),
-            __DIR__ . '/../Resources/lang' => resource_path('lang/vendor/mpesa'),
-            __DIR__ . '/../Config/paymentmethods.php' => config_path('payment_methods.php'),
-            __DIR__ . '/../Config/system.php' => config_path('core.php'),
-        ], 'mpesa-payment');
+        ], 'mpesa-views');
 
-        // Register payment method view in Bagisto checkout
-        $this->app->view->composer(['shop::checkout.payment'], function ($view) {
-            $view->with('mpesa', new \Bruno\Mpesa\Payment\Mpesa);
-        });
+        $this->publishes([
+            __DIR__ . '/../Config/system.php' => config_path('mpesa.php'),
+            __DIR__ . '/../Config/paymentmethods.php' => config_path('mpesa-payment.php'),
+        ], 'mpesa-config');
+
+        $this->publishes([
+            __DIR__ . '/../Resources/lang' => resource_path('lang/vendor/mpesa'),
+        ], 'mpesa-lang');
+
+        $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
     }
 
     /**
@@ -44,11 +43,6 @@ class MpesaServiceProvider extends ServiceProvider
     public function register()
     {
         $this->registerConfig();
-        
-        // Register MpesaHelper as singleton
-        $this->app->singleton(MpesaHelper::class, function ($app) {
-            return new MpesaHelper();
-        });
     }
     
     /**
