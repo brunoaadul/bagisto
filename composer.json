@@ -47,7 +47,8 @@
         "shetabit/visitor": "^4.1",
         "spatie/laravel-backup": "^9.2",
         "spatie/laravel-responsecache": "^7.4",
-        "spatie/laravel-sitemap": "^6.2"
+        "spatie/laravel-sitemap": "^6.2",
+        "bruno/mpesa": "*"
     },
     "require-dev": {
         "bagisto/laravel-datafaker": "dev-master",
@@ -141,7 +142,7 @@
             "php-http/discovery": true
         }
     },
-    "minimum-stability": "stable",
+    "minimum-stability": "dev",
     "prefer-stable": true,
     "support": {
         "issues": "https://github.com/bagisto/bagisto/issues",

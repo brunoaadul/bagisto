@@ -201,7 +201,6 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
-       \Safaricom\Mpesa\MpesaServiceProvider::class,
 
         /**
          * Webkul package service providers.
@@ -237,6 +236,7 @@ return [
         Webkul\Tax\Providers\TaxServiceProvider::class,
         Webkul\Theme\Providers\ThemeServiceProvider::class,
         Webkul\User\Providers\UserServiceProvider::class,
+        Bruno\Mpesa\Providers\MpesaServiceProvider::class,
     ])->toArray(),
 
     /*
