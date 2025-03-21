@@ -4,13 +4,24 @@
 
 <div class="paypal-button-container">
     <div class="mpesa-form">
-        <form method="POST" action="{{ route('mpesa.process') }}" id="mpesa-payment-form">
-            @csrf
-            <div class="form-container">
-                <div class="form-header mb-30">
-                    <span class="checkout-step-heading">{{ __('M-Pesa Payment') }}</span>
-                </div>
+        <div id="mpesa-payment">
+            <mpesa-payment></mpesa-payment>
+        </div>
+    </div>
+</div>
 
+{!! view_render_event('bagisto.shop.checkout.payment.mpesa.after') !!}
+
+@push('scripts')
+<script type="text/x-template" id="mpesa-payment-template">
+    <div class="payment-method-container">
+        <div class="payment-method-header">
+            <span class="payment-method-title">{{ __('M-Pesa Payment') }}</span>
+        </div>
+
+        <div class="payment-method-body">
+            <form method="POST" action="{{ route('mpesa.process') }}" @submit.prevent="placeOrder">
+                @csrf
                 <div class="control-group" :class="[errors.has('mpesa_phone') && submitted ? 'has-error' : '']">
                     <label for="mpesa_phone" class="required">{{ __('Phone Number') }}</label>
 
@@ -25,7 +36,7 @@
                         placeholder="07XXXXXXXX"
                     />
                     
-                    <span class="control-error" v-if="errors.has('mpesa_phone') && submitted">
+                    <span class="control-error" v-show="errors.has('mpesa_phone') && submitted">
                         @{{ errors.first('mpesa_phone') }}
                     </span>
                 </div>
@@ -48,63 +59,7 @@
                         <span v-else>{{ __('Processing...') }}</span>
                     </button>
                 </div>
-            </div>
-        </form>
-    </div>
-</div>
-
-{!! view_render_event('bagisto.shop.checkout.payment.mpesa.after') !!}
-
-@push('scripts')
-<script type="text/x-template" id="mpesa-payment-template">
-    <div>
-        <div class="payment-method-container">
-            <div class="payment-method-header">
-                <span class="payment-method-title">{{ __('M-Pesa Payment') }}</span>
-            </div>
-
-            <div class="payment-method-body">
-                <form method="POST" action="{{ route('mpesa.process') }}" @submit.prevent="placeOrder">
-                    @csrf
-                    <div class="control-group" :class="[errors.has('mpesa_phone') && submitted ? 'has-error' : '']">
-                        <label for="mpesa_phone" class="required">{{ __('Phone Number') }}</label>
-
-                        <input 
-                            type="text" 
-                            class="control"
-                            id="mpesa_phone" 
-                            name="mpesa_phone"
-                            v-validate="'required|regex:^0[17][0-9]{8}$'"
-                            v-model="mpesa_phone"
-                            data-vv-as="&quot;{{ __('Phone Number') }}&quot;"
-                            placeholder="07XXXXXXXX"
-                        />
-                        
-                        <span class="control-error" v-if="errors.has('mpesa_phone') && submitted">
-                            @{{ errors.first('mpesa_phone') }}
-                        </span>
-                    </div>
-
-                    <div class="payment-details">
-                        <div class="row">
-                            <span class="col-6">{{ __('Amount to Pay:') }}</span>
-                            <span class="col-6 text-right">KES {{ cart()->getCart()->grand_total }}</span>
-                        </div>
-                        <div class="row">
-                            <span class="col-6">{{ __('Order Reference:') }}</span>
-                            <span class="col-6 text-right">#{{ cart()->getCart()->id }}</span>
-                        </div>
-                    </div>
-
-                    <div class="button-group">
-                        <button type="submit" class="btn btn-lg btn-primary" :disabled="isLoading">
-                            <i class="icon spinner" v-show="isLoading"></i>
-                            <span v-if="!isLoading">{{ __('Pay with M-Pesa') }}</span>
-                            <span v-else>{{ __('Processing...') }}</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
+            </form>
         </div>
     </div>
 </script>
@@ -118,18 +73,18 @@
 
             data: function () {
                 return {
-                    mpesa_phone: '{{ old('mpesa_phone', cart()->getCart()->billing_address->phone ?? '') }}',
+                    mpesa_phone: '',
                     isLoading: false,
                     submitted: false
                 }
             },
 
             mounted() {
-                this.$parent.$on('checkout-payment-method-selected', (payment) => {
-                    if (payment.method == 'mpesa') {
-                        this.mpesa_phone = payment.data ? payment.data.phone : '';
-                    }
-                });
+                // Try to get phone from billing address
+                const cart = @json(cart()->getCart());
+                if (cart && cart.billing_address && cart.billing_address.phone) {
+                    this.mpesa_phone = cart.billing_address.phone;
+                }
             },
 
             methods: {
@@ -156,12 +111,12 @@
                                     window.location.href = data.redirect_url;
                                 } else {
                                     this.isLoading = false;
-                                    window.showAlert('alert-error', data.message || '{{ __('Something went wrong!') }}');
+                                    window.showAlert('alert-error', data.message);
                                 }
                             })
                             .catch(error => {
                                 this.isLoading = false;
-                                window.showAlert('alert-error', error.message || '{{ __('Something went wrong!') }}');
+                                window.showAlert('alert-error', '{{ __('Something went wrong!') }}');
                             });
                         }
                     });
@@ -303,9 +258,14 @@
     width: 16px;
     height: 16px;
     margin-right: 8px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12,4a8,8,0,0,1,7.89,6.7A1.53,1.53,0,0,0,21.38,12h0a1.5,1.5,0,0,0,1.48-1.75,11,11,0,0,0-21.72,0A1.5,1.5,0,0,0,2.62,12h0a1.53,1.53,0,0,0,1.49-1.3A8,8,0,0,1,12,4Z'%3E%3CanimateTransform attributeName='transform' type='rotate' dur='0.75s' values='0 12 12;360 12 12' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 0.6s linear infinite;
 }
-</style> 
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+

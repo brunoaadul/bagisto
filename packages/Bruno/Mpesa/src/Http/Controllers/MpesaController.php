@@ -59,26 +59,51 @@ class MpesaController extends Controller
                 ]);
             }
 
+            // Debug log to check credentials
+            Log::info('Mpesa Configuration:', [
+                'consumer_key' => core()->getConfigData('sales.payment_methods.mpesa.consumer_key') ? 'Set' : 'Not Set',
+                'consumer_secret' => core()->getConfigData('sales.payment_methods.mpesa.consumer_secret') ? 'Set' : 'Not Set',
+                'shortcode' => core()->getConfigData('sales.payment_methods.mpesa.shortcode') ? 'Set' : 'Not Set',
+                'passkey' => core()->getConfigData('sales.payment_methods.mpesa.passkey') ? 'Set' : 'Not Set',
+                'sandbox' => core()->getConfigData('sales.payment_methods.mpesa.sandbox')
+            ]);
+
             // Format the phone number (remove leading 0 and add country code)
             $phone = '254' . substr($phone, 1);
             
             try {
                 $mpesa = new MpesaHelper();
-                $response = $mpesa->initiateSTKPush([
+                
+                // Debug log before making the request
+                Log::info('Initiating STK Push with:', [
                     'phone' => $phone,
                     'amount' => $cart->grand_total,
                     'reference' => $cart->id,
-                    'description' => 'Payment for Order #' . $cart->id
+                    'callback_url' => route('mpesa.callback')
                 ]);
 
-                if ($response['ResponseCode'] === "0") {
+                $response = $mpesa->initiateSTKPush(
+                    $phone,
+                    $cart->grand_total,
+                    $cart->id,
+                    route('mpesa.callback')
+                );
+
+                // Debug log the response
+                Log::info('STK Push Response:', ['response' => json_encode($response)]);
+
+                if (isset($response->ResponseCode) && $response->ResponseCode === "0") {
+                    // Store checkout request ID for status check
+                    session()->put('mpesa_checkout_request_id', $response->CheckoutRequestID);
+                    session()->put('mpesa_order_id', $cart->id);
+
                     // STK Push was successful, redirect to waiting page
                     return response()->json([
                         'success' => true,
-                        'redirect_url' => route('mpesa.confirm', ['orderId' => $cart->id])
+                        'redirect_url' => route('mpesa.waiting', ['orderId' => $cart->id])
                     ]);
                 } else {
-                    throw new \Exception($response['ResponseDescription'] ?? 'Failed to initiate payment');
+                    throw new \Exception($response->ResponseDescription ?? 'Failed to initiate payment');
                 }
             } catch (\Exception $e) {
                 Log::error('Mpesa STK Push failed: ' . $e->getMessage());

@@ -2,152 +2,129 @@
 
 namespace Bruno\Mpesa\lib;
 
+use Illuminate\Support\Facades\Log;
+
 class MpesaHelper
 {
-    /**
-     * @var string
-     */
     protected $consumerKey;
-
-    /**
-     * @var string
-     */
     protected $consumerSecret;
-
-    /**
-     * @var string
-     */
     protected $passkey;
-
-    /**
-     * @var string
-     */
     protected $shortcode;
-
-    /**
-     * @var bool
-     */
     protected $sandbox;
-
-    /**
-     * Create a new helper instance.
-     *
-     * @return void
-     */
+    
     public function __construct()
     {
         $this->consumerKey = core()->getConfigData('sales.payment_methods.mpesa.consumer_key');
         $this->consumerSecret = core()->getConfigData('sales.payment_methods.mpesa.consumer_secret');
         $this->passkey = core()->getConfigData('sales.payment_methods.mpesa.passkey');
         $this->shortcode = core()->getConfigData('sales.payment_methods.mpesa.shortcode');
-        $this->sandbox = (bool) core()->getConfigData('sales.payment_methods.mpesa.sandbox');
+        $this->sandbox = core()->getConfigData('sales.payment_methods.mpesa.sandbox') === "1";
 
-        if (empty($this->consumerKey) || empty($this->consumerSecret)) {
-            \Log::error('Mpesa credentials not configured', [
-                'consumer_key_exists' => !empty($this->consumerKey),
-                'consumer_secret_exists' => !empty($this->consumerSecret)
+        if (!$this->consumerKey || !$this->consumerSecret || !$this->passkey || !$this->shortcode) {
+            Log::error('Mpesa credentials missing:', [
+                'consumer_key' => $this->consumerKey ? 'Set' : 'Not Set',
+                'consumer_secret' => $this->consumerSecret ? 'Set' : 'Not Set',
+                'passkey' => $this->passkey ? 'Set' : 'Not Set',
+                'shortcode' => $this->shortcode ? 'Set' : 'Not Set',
+                'sandbox' => $this->sandbox
             ]);
-            throw new \Exception('Mpesa credentials not properly configured');
+            throw new \Exception('Mpesa credentials not properly configured. Please check your admin settings.');
         }
     }
 
-    /**
-     * Get OAuth access token
-     *
-     * @return string
-     */
     public function getAccessToken()
     {
-        $url = $this->sandbox ?
-            'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials' :
-            'https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials';
+        try {
+            $url = $this->sandbox ? 
+                'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials' :
+                'https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials';
 
-        $credentials = base64_encode($this->consumerKey . ':' . $this->consumerSecret);
+            $credentials = base64_encode($this->consumerKey . ':' . $this->consumerSecret);
 
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Authorization: Basic ' . $credentials]);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        
-        $response = curl_exec($ch);
-        
-        if ($response === false) {
-            \Log::error('Mpesa API Error: ' . curl_error($ch));
-            throw new \Exception('Failed to connect to Mpesa API: ' . curl_error($ch));
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Authorization: Basic ' . $credentials]);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            $response = curl_exec($ch);
+            
+            if ($response === false) {
+                throw new \Exception('Curl error: ' . curl_error($ch));
+            }
+            
+            curl_close($ch);
+
+            $result = json_decode($response);
+            
+            if (!isset($result->access_token)) {
+                Log::error('Failed to get access token:', ['response' => $response]);
+                throw new \Exception('Failed to get access token from Mpesa API');
+            }
+
+            return $result->access_token;
+        } catch (\Exception $e) {
+            Log::error('Error getting access token: ' . $e->getMessage());
+            throw $e;
         }
-        
-        curl_close($ch);
-
-        $result = json_decode($response);
-        
-        if (!$result || !isset($result->access_token)) {
-            \Log::error('Invalid Mpesa API Response', ['response' => $response]);
-            throw new \Exception('Invalid response from Mpesa API: ' . $response);
-        }
-
-        return $result->access_token;
     }
 
-    /**
-     * Initiate STK Push
-     *
-     * @param  string  $phone
-     * @param  float  $amount
-     * @param  string  $orderId
-     * @param  string  $callbackUrl
-     * @return object
-     */
     public function initiateSTKPush($phone, $amount, $orderId, $callbackUrl)
     {
-        $url = $this->sandbox ?
-            'https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest' :
-            'https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest';
+        try {
+            $url = $this->sandbox ?
+                'https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest' :
+                'https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest';
 
-        $timestamp = date('YmdHis');
-        $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
+            $timestamp = date('YmdHis');
+            $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
 
-        $curl_post_data = [
-            'BusinessShortCode' => $this->shortcode,
-            'Password' => $password,
-            'Timestamp' => $timestamp,
-            'TransactionType' => 'CustomerPayBillOnline',
-            'Amount' => round($amount),
-            'PartyA' => $phone,
-            'PartyB' => $this->shortcode,
-            'PhoneNumber' => $phone,
-            'CallBackURL' => $callbackUrl,
-            'AccountReference' => $orderId,
-            'TransactionDesc' => 'Payment for order ' . $orderId
-        ];
+            $curl_post_data = [
+                'BusinessShortCode' => $this->shortcode,
+                'Password' => $password,
+                'Timestamp' => $timestamp,
+                'TransactionType' => 'CustomerPayBillOnline',
+                'Amount' => round($amount),
+                'PartyA' => $phone,
+                'PartyB' => $this->shortcode,
+                'PhoneNumber' => $phone,
+                'CallBackURL' => $callbackUrl,
+                'AccountReference' => $orderId,
+                'TransactionDesc' => 'Payment for order ' . $orderId
+            ];
 
-        $data_string = json_encode($curl_post_data);
+            Log::info('STK Push Request:', ['data' => $curl_post_data]);
 
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Authorization: Bearer ' . $this->getAccessToken(),
-            'Content-Type: application/json'
-        ]);
-        curl_setopt($ch, CURLOPT_POST, 1);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        
-        $response = curl_exec($ch);
-        
-        if ($response === false) {
-            \Log::error('Mpesa STK Push Error: ' . curl_error($ch));
-            throw new \Exception('Failed to initiate STK Push: ' . curl_error($ch));
+            $data_string = json_encode($curl_post_data);
+
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Authorization: Bearer ' . $this->getAccessToken(),
+                'Content-Type: application/json'
+            ]);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            $response = curl_exec($ch);
+            
+            if ($response === false) {
+                throw new \Exception('Curl error: ' . curl_error($ch));
+            }
+            
+            curl_close($ch);
+
+            $result = json_decode($response);
+            
+            if (!$result) {
+                Log::error('Invalid JSON response from Mpesa:', ['response' => $response]);
+                throw new \Exception('Invalid response from Mpesa API');
+            }
+
+            Log::info('STK Push Response:', ['response' => $response]);
+            
+            return $result;
+        } catch (\Exception $e) {
+            Log::error('Error initiating STK Push: ' . $e->getMessage());
+            throw $e;
         }
-        
-        curl_close($ch);
-
-        $result = json_decode($response);
-        
-        if (!$result) {
-            \Log::error('Invalid STK Push Response', ['response' => $response]);
-            throw new \Exception('Invalid response from STK Push: ' . $response);
-        }
-
-        return $result;
     }
-}
+} 
