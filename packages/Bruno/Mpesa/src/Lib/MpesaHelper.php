@@ -20,11 +20,11 @@ class MpesaHelper
 
     public function __construct()
     {
-        $this->env = core()->getConfigData('sales.payment_methods.mpesa.sandbox') ? 'sandbox' : 'live';
-        $this->shortcode = core()->getConfigData('sales.payment_methods.mpesa.shortcode');
-        $this->consumer_key = core()->getConfigData('sales.payment_methods.mpesa.consumer_key');
-        $this->consumer_secret = core()->getConfigData('sales.payment_methods.mpesa.consumer_secret');
-        $this->passkey = core()->getConfigData('sales.payment_methods.mpesa.passkey');
+        $this->env = core()->getConfigData('mpesa.sandbox') ? 'sandbox' : 'live';
+        $this->shortcode = core()->getConfigData('mpesa.shortcode');
+        $this->consumer_key = core()->getConfigData('mpesa.consumer_key');
+        $this->consumer_secret = core()->getConfigData('mpesa.consumer_secret');
+        $this->passkey = core()->getConfigData('mpesa.passkey');
         $this->certificate_path = __DIR__ . '/../certificates/' . 
             ($this->env === 'sandbox' ? 'SandboxCertificate.cer' : 'ProductionCertificate.cer');
         $this->security_credential = $this->generateSecurityCredential();
@@ -43,7 +43,7 @@ class MpesaHelper
                 throw new \Exception('Invalid certificate');
             }
 
-            $initiator_password = core()->getConfigData('sales.payment_methods.mpesa.initiator_password');
+            $initiator_password = core()->getConfigData('mpesa.initiator_password');
             if (!$initiator_password) {
                 throw new \Exception('Initiator password not configured');
             }
