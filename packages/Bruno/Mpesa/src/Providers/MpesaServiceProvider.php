@@ -3,6 +3,7 @@
 namespace Bruno\Mpesa\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Bruno\Mpesa\Lib\MpesaHelper;
 
 class MpesaServiceProvider extends ServiceProvider
 {
@@ -43,6 +44,10 @@ class MpesaServiceProvider extends ServiceProvider
     public function register()
     {
         $this->registerConfig();
+        
+        $this->app->singleton(MpesaHelper::class, function ($app) {
+            return new MpesaHelper();
+        });
     }
     
     /**

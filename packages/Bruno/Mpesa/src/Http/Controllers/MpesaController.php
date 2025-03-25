@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Sales\Repositories\OrderRepository;
 use Webkul\Sales\Repositories\InvoiceRepository;
-use Bruno\Mpesa\lib\MpesaHelper;
+use Bruno\Mpesa\Lib\MpesaHelper;
 use Illuminate\Support\Facades\Log;
 
 class MpesaController extends Controller
@@ -17,11 +17,12 @@ class MpesaController extends Controller
 
     public function __construct(
         OrderRepository $orderRepository,
-        InvoiceRepository $invoiceRepository
+        InvoiceRepository $invoiceRepository,
+        MpesaHelper $mpesa
     ) {
         $this->orderRepository = $orderRepository;
         $this->invoiceRepository = $invoiceRepository;
-        $this->mpesa = new MpesaHelper();
+        $this->mpesa = $mpesa;
     }
 
     public function initiateSTK(Request $request)
