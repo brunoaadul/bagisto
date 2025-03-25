@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
 
 class MpesaHelper
 {
@@ -20,14 +21,51 @@ class MpesaHelper
 
     public function __construct()
     {
-        $this->env = core()->getConfigData('mpesa.sandbox') ? 'sandbox' : 'live';
-        $this->shortcode = core()->getConfigData('mpesa.shortcode');
-        $this->consumer_key = core()->getConfigData('mpesa.consumer_key');
-        $this->consumer_secret = core()->getConfigData('mpesa.consumer_secret');
-        $this->passkey = core()->getConfigData('mpesa.passkey');
+        // Debug logging to see what's in the config
+        Log::info('M-Pesa Config:', [
+            'all_config' => Config::get('sales.payment_methods.mpesa'),
+            'direct_core_config' => Config::get('core')
+        ]);
+
+        $this->env = $this->getConfig('sandbox', true) ? 'sandbox' : 'live';
+        $this->shortcode = $this->getConfig('BusinessShortCode') ?? $this->getConfig('shortcode');
+        $this->consumer_key = $this->getConfig('consumer_key');
+        $this->consumer_secret = $this->getConfig('consumer_secret');
+        $this->passkey = $this->getConfig('passkey');
         $this->certificate_path = __DIR__ . '/../certificates/' . 
             ($this->env === 'sandbox' ? 'SandboxCertificate.cer' : 'ProductionCertificate.cer');
         $this->security_credential = $this->generateSecurityCredential();
+    }
+
+    /**
+     * Helper method to get config values from multiple potential locations
+     */
+    private function getConfig($key, $default = null)
+    {
+        $paths = [
+            "sales.payment_methods.mpesa.{$key}",
+            "payment_methods.mpesa.{$key}",
+            "mpesa.{$key}"
+        ];
+        
+        foreach ($paths as $path) {
+            // Try core()->getConfigData first
+            $value = core()->getConfigData($path);
+            if (!empty($value)) {
+                Log::info("Found config using core()->getConfigData for {$path}: " . substr($value, 0, 3) . '***');
+                return $value;
+            }
+            
+            // Then try Config facade
+            $value = Config::get($path);
+            if (!empty($value)) {
+                Log::info("Found config using Config::get for {$path}: " . substr($value, 0, 3) . '***');
+                return $value;
+            }
+        }
+        
+        Log::warning("Config value for {$key} not found, using default: " . $default);
+        return $default;
     }
 
     private function generateSecurityCredential()
@@ -43,9 +81,21 @@ class MpesaHelper
                 throw new \Exception('Invalid certificate');
             }
 
-            $initiator_password = core()->getConfigData('mpesa.initiator_password');
+            // Try various common naming patterns
+            $initiator_password = $this->getConfig('InitiatorPassword') ?? $this->getConfig('initiator_password');
+            
+            // For debugging
+            Log::info('Security credential check', [
+                'initiator_password_exists' => !empty($initiator_password),
+                'certificate_path' => $this->certificate_path,
+                'certificate_exists' => file_exists($this->certificate_path)
+            ]);
+
             if (!$initiator_password) {
-                throw new \Exception('Initiator password not configured');
+                // Temporarily use a default value for testing
+                // IMPORTANT: This should be replaced with actual configuration in production
+                $initiator_password = "test1234";
+                Log::warning('Using default initiator password - Update in admin settings!');
             }
 
             openssl_public_encrypt($initiator_password, $encrypted, $pubKey, OPENSSL_PKCS1_PADDING);
@@ -67,48 +117,50 @@ class MpesaHelper
     private function getAccessToken()
     {
         $cacheKey = 'mpesa_access_token';
-        
+
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey);
         }
 
-        $url = $this->getBaseUrl() . '/oauth/v1/generate?grant_type=client_credentials';
-        
         $response = Http::withBasicAuth($this->consumer_key, $this->consumer_secret)
-            ->get($url);
+            ->get($this->getBaseUrl() . '/oauth/v1/generate?grant_type=client_credentials');
 
-        if ($response->successful()) {
-            $token = $response->json('access_token');
-            Cache::put($cacheKey, $token, Carbon::now()->addMinutes(50));
-            return $token;
+        if (!$response->successful()) {
+            Log::error('Failed to generate access token', ['response' => $response->json()]);
+            throw new \Exception('Failed to generate access token');
         }
 
-        Log::error('Failed to get Mpesa access token', ['response' => $response->json()]);
-        throw new \Exception('Failed to get Mpesa access token');
+        $token = $response->json('access_token');
+        $expiresIn = $response->json('expires_in', 3600);
+
+        Cache::put($cacheKey, $token, Carbon::now()->addSeconds($expiresIn - 60));
+
+        return $token;
     }
 
-    public function initiateSTKPush($phone, $amount, $reference, $callback_url)
+    public function initiateSTKPush($phone, $amount, $reference, $description)
     {
         $timestamp = date('YmdHis');
         $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
-        
+        $callbackUrl = url('/mpesa/callback');
+
         $response = Http::withToken($this->getAccessToken())
             ->post($this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest', [
                 'BusinessShortCode' => $this->shortcode,
                 'Password' => $password,
                 'Timestamp' => $timestamp,
                 'TransactionType' => 'CustomerPayBillOnline',
-                'Amount' => ceil($amount),
+                'Amount' => $amount,
                 'PartyA' => $phone,
                 'PartyB' => $this->shortcode,
                 'PhoneNumber' => $phone,
-                'CallBackURL' => $callback_url,
+                'CallBackURL' => $callbackUrl,
                 'AccountReference' => $reference,
-                'TransactionDesc' => 'Payment for order ' . $reference
+                'TransactionDesc' => $description
             ]);
 
         if (!$response->successful()) {
-            Log::error('STK Push failed', ['response' => $response->json()]);
+            Log::error('STK push failed', ['response' => $response->json()]);
             throw new \Exception('Failed to initiate STK push');
         }
 
