@@ -13,6 +13,7 @@ class MpesaController extends Controller
 {
     protected $orderRepository;
     protected $invoiceRepository;
+    protected $mpesa;
 
     public function __construct(
         OrderRepository $orderRepository,
@@ -20,12 +21,12 @@ class MpesaController extends Controller
     ) {
         $this->orderRepository = $orderRepository;
         $this->invoiceRepository = $invoiceRepository;
+        $this->mpesa = new MpesaHelper();
     }
 
     public function initiateSTK(Request $request)
     {
         try {
-            // If it's a GET request, show the form
             if ($request->isMethod('get')) {
                 $cart = Cart::getCart();
                 
@@ -40,7 +41,6 @@ class MpesaController extends Controller
                 ]);
             }
 
-            // If it's a POST request, process the payment
             $cart = Cart::getCart();
             
             if (!$cart) {
@@ -59,138 +59,172 @@ class MpesaController extends Controller
                 ]);
             }
 
-            // Debug log to check credentials
-            Log::info('Mpesa Configuration:', [
-                'consumer_key' => core()->getConfigData('sales.payment_methods.mpesa.consumer_key') ? 'Set' : 'Not Set',
-                'consumer_secret' => core()->getConfigData('sales.payment_methods.mpesa.consumer_secret') ? 'Set' : 'Not Set',
-                'shortcode' => core()->getConfigData('sales.payment_methods.mpesa.shortcode') ? 'Set' : 'Not Set',
-                'passkey' => core()->getConfigData('sales.payment_methods.mpesa.passkey') ? 'Set' : 'Not Set',
-                'sandbox' => core()->getConfigData('sales.payment_methods.mpesa.sandbox')
-            ]);
-
             // Format the phone number (remove leading 0 and add country code)
-            $phone = '254' . substr($phone, 1);
-            
-            try {
-                $mpesa = new MpesaHelper();
-                
-                // Debug log before making the request
-                Log::info('Initiating STK Push with:', [
-                    'phone' => $phone,
-                    'amount' => $cart->grand_total,
-                    'reference' => $cart->id,
-                    'callback_url' => route('mpesa.callback')
+            $phone = preg_replace('/^0/', '254', $phone);
+            if (!preg_match('/^254\d{9}$/', $phone)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid phone number format'
                 ]);
+            }
 
-                $response = $mpesa->initiateSTKPush(
+            try {
+                $response = $this->mpesa->initiateSTKPush(
                     $phone,
                     $cart->grand_total,
                     $cart->id,
                     route('mpesa.callback')
                 );
 
-                // Debug log the response
-                Log::info('STK Push Response:', ['response' => json_encode($response)]);
+                Log::info('STK Push Response:', ['response' => $response]);
 
-                if (isset($response->ResponseCode) && $response->ResponseCode === "0") {
-                    // Store checkout request ID for status check
-                    session()->put('mpesa_checkout_request_id', $response->CheckoutRequestID);
+                if (isset($response['ResponseCode']) && $response['ResponseCode'] === "0") {
+                    session()->put('mpesa_checkout_request_id', $response['CheckoutRequestID']);
                     session()->put('mpesa_order_id', $cart->id);
 
-                    // STK Push was successful, redirect to waiting page
                     return response()->json([
                         'success' => true,
-                        'redirect_url' => route('mpesa.waiting', ['orderId' => $cart->id])
+                        'message' => 'STK push sent successfully',
+                        'checkout_request_id' => $response['CheckoutRequestID']
                     ]);
-                } else {
-                    throw new \Exception($response->ResponseDescription ?? 'Failed to initiate payment');
                 }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $response['ResponseDescription'] ?? 'Failed to initiate payment'
+                ]);
+
             } catch (\Exception $e) {
-                Log::error('Mpesa STK Push failed: ' . $e->getMessage());
+                Log::error('STK Push Error:', ['error' => $e->getMessage()]);
                 return response()->json([
                     'success' => false,
                     'message' => 'Failed to initiate payment: ' . $e->getMessage()
                 ]);
             }
-
         } catch (\Exception $e) {
-            Log::error('Mpesa payment error: ' . $e->getMessage());
+            Log::error('Payment Error:', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => 'An error occurred while processing your payment'
             ]);
-        }
-    }
-
-    public function checkStatus(Request $request, $orderId)
-    {
-        try {
-            $checkoutRequestId = session()->get('mpesa_checkout_request_id');
-            $sessionOrderId = session()->get('mpesa_order_id');
-
-            if (!$checkoutRequestId || $sessionOrderId != $orderId) {
-                throw new \Exception('Invalid payment session');
-            }
-
-            $mpesa = new MpesaHelper();
-            $status = $mpesa->queryTransactionStatus($checkoutRequestId);
-
-            if ($status['ResultCode'] === '0') {
-                session()->forget(['mpesa_checkout_request_id', 'mpesa_order_id']);
-                
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Payment successful',
-                    'redirect_url' => route('shop.checkout.success')
-                ]);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => $status['ResultDesc'] ?? 'Payment pending'
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error("Payment status check failed: " . $e->getMessage());
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to check payment status'
-            ], 422);
         }
     }
 
     public function callback(Request $request)
     {
-        try {
-            Log::info("M-Pesa callback received: " . json_encode($request->all()));
+        Log::info('Mpesa Callback received:', ['data' => $request->all()]);
 
-            $body = $request->all();
+        try {
+            $callbackData = $request->all();
             
-            if (!isset($body['Body']['stkCallback'])) {
-                throw new \Exception('Invalid callback data');
+            if (!isset($callbackData['Body']['stkCallback'])) {
+                throw new \Exception('Invalid callback data structure');
             }
 
-            $callback = $body['Body']['stkCallback'];
-            $resultCode = $callback['ResultCode'];
-            $checkoutRequestId = $callback['CheckoutRequestID'];
+            $stkCallback = $callbackData['Body']['stkCallback'];
+            $resultCode = $stkCallback['ResultCode'];
+            $checkoutRequestId = $stkCallback['CheckoutRequestID'];
+            
+            if ($resultCode == 0) {
+                $items = $stkCallback['CallbackMetadata']['Item'];
+                $amount = null;
+                $mpesaReceiptNumber = null;
+                $transactionDate = null;
+                $phoneNumber = null;
 
-            if ($resultCode === 0) {
-                $orderId = session()->get('mpesa_order_id');
-                
-                if ($orderId) {
-                    $cart = Cart::getCart();
-                    if ($cart && $cart->id == $orderId) {
-                        Cart::deActivateCart();
+                foreach ($items as $item) {
+                    switch ($item['Name']) {
+                        case 'Amount':
+                            $amount = $item['Value'];
+                            break;
+                        case 'MpesaReceiptNumber':
+                            $mpesaReceiptNumber = $item['Value'];
+                            break;
+                        case 'TransactionDate':
+                            $transactionDate = $item['Value'];
+                            break;
+                        case 'PhoneNumber':
+                            $phoneNumber = $item['Value'];
+                            break;
                     }
+                }
+
+                if ($orderId = session()->get('mpesa_order_id')) {
+                    $order = $this->orderRepository->create(Cart::prepareDataForOrder());
+                    
+                    $this->orderRepository->update([
+                        'status' => 'processing',
+                        'mpesa_receipt' => $mpesaReceiptNumber,
+                        'mpesa_phone' => $phoneNumber,
+                        'transaction_date' => $transactionDate
+                    ], $order->id);
+
+                    if ($order->canInvoice()) {
+                        $this->invoiceRepository->create($this->prepareInvoiceData($order));
+                    }
+
+                    Cart::deActivateCart();
+
+                    session()->flash('order', $order);
+                    
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Payment completed successfully',
+                        'redirect_url' => route('shop.checkout.success')
+                    ]);
                 }
             }
 
-            return response()->json(['success' => true]);
+            return response()->json([
+                'success' => false,
+                'message' => $stkCallback['ResultDesc'] ?? 'Payment failed'
+            ]);
 
         } catch (\Exception $e) {
-            Log::error("M-Pesa callback processing failed: " . $e->getMessage());
-            return response()->json(['success' => false], 422);
+            Log::error('Callback Error:', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to process payment callback'
+            ]);
+        }
+    }
+
+    protected function prepareInvoiceData($order)
+    {
+        $invoiceData = ['order_id' => $order->id];
+
+        foreach ($order->items as $item) {
+            $invoiceData['invoice']['items'][$item->id] = $item->qty_to_invoice;
+        }
+
+        return $invoiceData;
+    }
+
+    public function checkStatus(Request $request)
+    {
+        try {
+            $checkoutRequestId = session()->get('mpesa_checkout_request_id');
+            
+            if (!$checkoutRequestId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No pending transaction found'
+                ]);
+            }
+
+            $response = $this->mpesa->checkTransactionStatus($checkoutRequestId);
+            
+            return response()->json([
+                'success' => true,
+                'status' => $response
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Status Check Error:', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to check transaction status'
+            ]);
         }
     }
 }
