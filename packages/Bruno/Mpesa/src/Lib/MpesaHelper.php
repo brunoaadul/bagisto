@@ -16,56 +16,77 @@ class MpesaHelper
     private $consumer_key;
     private $consumer_secret;
     private $passkey;
-    private $callback_url;
     private $certificate_path;
 
     public function __construct()
     {
-        // Debug logging to see what's in the config
+        // Log the current configuration for debugging
         Log::info('M-Pesa Config:', [
             'all_config' => Config::get('sales.payment_methods.mpesa'),
             'direct_core_config' => Config::get('core')
         ]);
 
-        $this->env = $this->getConfig('sandbox', true) ? 'sandbox' : 'live';
-        $this->shortcode = $this->getConfig('BusinessShortCode') ?? $this->getConfig('shortcode');
-        $this->consumer_key = $this->getConfig('consumer_key');
-        $this->consumer_secret = $this->getConfig('consumer_secret');
-        $this->passkey = $this->getConfig('passkey');
+        // Determine environment: true if sandbox flag exists and is truthy
+        $sandbox = $this->getConfig('sandbox');
+        $this->env = ($sandbox !== null && $sandbox) ? 'sandbox' : 'live';
+
+        // Retrieve required configuration values from admin config or .env
+        $this->shortcode = $this->getConfig('BusinessShortCode') ?: env('BusinessShortCode');
+        $this->consumer_key = $this->getConfig('consumer_key') ?: env('consumer_key');
+        $this->consumer_secret = $this->getConfig('consumer_secret') ?: env('consumer_secret');
+        $this->passkey = $this->getConfig('passkey') ?: env('PassKey');
+
+        // Check that required credentials are provided
+        if (!$this->shortcode) {
+            throw new \Exception('Missing required configuration: BusinessShortCode');
+        }
+        if (!$this->consumer_key) {
+            throw new \Exception('Missing required configuration: consumer_key');
+        }
+        if (!$this->consumer_secret) {
+            throw new \Exception('Missing required configuration: consumer_secret');
+        }
+        if (!$this->passkey) {
+            throw new \Exception('Missing required configuration: passkey / PassKey');
+        }
+
+        // Set certificate path based on environment
         $this->certificate_path = __DIR__ . '/../certificates/' . 
             ($this->env === 'sandbox' ? 'SandboxCertificate.cer' : 'ProductionCertificate.cer');
+
         $this->security_credential = $this->generateSecurityCredential();
     }
 
     /**
-     * Helper method to get config values from multiple potential locations
+     * Retrieve a configuration value from various possible config locations.
+     * Returns null if not found.
      */
-    private function getConfig($key, $default = null)
+    private function getConfig($key)
     {
         $paths = [
             "sales.payment_methods.mpesa.{$key}",
             "payment_methods.mpesa.{$key}",
             "mpesa.{$key}"
         ];
-        
+
         foreach ($paths as $path) {
             // Try core()->getConfigData first
             $value = core()->getConfigData($path);
             if (!empty($value)) {
-                Log::info("Found config using core()->getConfigData for {$path}: " . substr($value, 0, 3) . '***');
+                Log::info("Found config using core()->getConfigData for {$path}");
                 return $value;
             }
             
             // Then try Config facade
             $value = Config::get($path);
             if (!empty($value)) {
-                Log::info("Found config using Config::get for {$path}: " . substr($value, 0, 3) . '***');
+                Log::info("Found config using Config::get for {$path}");
                 return $value;
             }
         }
         
-        Log::warning("Config value for {$key} not found, using default: " . $default);
-        return $default;
+        // No value found—do not use a default, just return null.
+        return null;
     }
 
     private function generateSecurityCredential()
@@ -81,26 +102,17 @@ class MpesaHelper
                 throw new \Exception('Invalid certificate');
             }
 
-            // Try various common naming patterns
-            $initiator_password = $this->getConfig('InitiatorPassword') ?? $this->getConfig('initiator_password');
-            
-            // For debugging
-            Log::info('Security credential check', [
-                'initiator_password_exists' => !empty($initiator_password),
-                'certificate_path' => $this->certificate_path,
-                'certificate_exists' => file_exists($this->certificate_path)
-            ]);
+            // Retrieve initiator password (required)
+            $initiator_password = $this->getConfig('InitiatorPassword')
+                                ?: $this->getConfig('initiator_password')
+                                ?: env('initiator_password');
 
             if (!$initiator_password) {
-                // Temporarily use a default value for testing
-                // IMPORTANT: This should be replaced with actual configuration in production
-                $initiator_password = "test1234";
-                Log::warning('Using default initiator password - Update in admin settings!');
+                throw new \Exception('Missing required configuration: initiator_password');
             }
 
             openssl_public_encrypt($initiator_password, $encrypted, $pubKey, OPENSSL_PKCS1_PADDING);
             return base64_encode($encrypted);
-
         } catch (\Exception $e) {
             Log::error('Failed to generate security credential: ' . $e->getMessage());
             throw $e;
@@ -147,16 +159,16 @@ class MpesaHelper
         $response = Http::withToken($this->getAccessToken())
             ->post($this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest', [
                 'BusinessShortCode' => $this->shortcode,
-                'Password' => $password,
-                'Timestamp' => $timestamp,
-                'TransactionType' => 'CustomerPayBillOnline',
-                'Amount' => $amount,
-                'PartyA' => $phone,
-                'PartyB' => $this->shortcode,
-                'PhoneNumber' => $phone,
-                'CallBackURL' => $callbackUrl,
-                'AccountReference' => $reference,
-                'TransactionDesc' => $description
+                'Password'          => $password,
+                'Timestamp'         => $timestamp,
+                'TransactionType'   => 'CustomerPayBillOnline',
+                'Amount'            => $amount,
+                'PartyA'            => $phone,
+                'PartyB'            => $this->shortcode,
+                'PhoneNumber'       => $phone,
+                'CallBackURL'       => $callbackUrl,
+                'AccountReference'  => $reference,
+                'TransactionDesc'   => $description
             ]);
 
         if (!$response->successful()) {
@@ -175,8 +187,8 @@ class MpesaHelper
         $response = Http::withToken($this->getAccessToken())
             ->post($this->getBaseUrl() . '/mpesa/stkpushquery/v1/query', [
                 'BusinessShortCode' => $this->shortcode,
-                'Password' => $password,
-                'Timestamp' => $timestamp,
+                'Password'          => $password,
+                'Timestamp'         => $timestamp,
                 'CheckoutRequestID' => $checkoutRequestId
             ]);
 
