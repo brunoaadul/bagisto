@@ -26,7 +26,7 @@ class MpesaHelper
             'direct_core_config' => Config::get('core')
         ]);
 
-        // Determine environment: true if sandbox flag exists and is truthy
+        // Determine environment: if sandbox config exists and is truthy, use sandbox; otherwise live.
         $sandbox = $this->getConfig('sandbox');
         $this->env = ($sandbox !== null && $sandbox) ? 'sandbox' : 'live';
 
@@ -36,7 +36,6 @@ class MpesaHelper
         $this->consumer_secret = $this->getConfig('consumer_secret') ?: env('consumer_secret');
         $this->passkey = $this->getConfig('passkey') ?: env('PassKey');
 
-        // Check that required credentials are provided
         if (!$this->shortcode) {
             throw new \Exception('Missing required configuration: BusinessShortCode');
         }
@@ -59,7 +58,6 @@ class MpesaHelper
 
     /**
      * Retrieve a configuration value from various possible config locations.
-     * Returns null if not found.
      */
     private function getConfig($key)
     {
@@ -70,22 +68,18 @@ class MpesaHelper
         ];
 
         foreach ($paths as $path) {
-            // Try core()->getConfigData first
             $value = core()->getConfigData($path);
             if (!empty($value)) {
                 Log::info("Found config using core()->getConfigData for {$path}");
                 return $value;
             }
-            
-            // Then try Config facade
+
             $value = Config::get($path);
             if (!empty($value)) {
                 Log::info("Found config using Config::get for {$path}");
                 return $value;
             }
         }
-        
-        // No value found—do not use a default, just return null.
         return null;
     }
 
@@ -102,7 +96,6 @@ class MpesaHelper
                 throw new \Exception('Invalid certificate');
             }
 
-            // Retrieve initiator password (required)
             $initiator_password = $this->getConfig('InitiatorPassword')
                                 ?: $this->getConfig('initiator_password')
                                 ?: env('initiator_password');
@@ -121,8 +114,8 @@ class MpesaHelper
 
     private function getBaseUrl()
     {
-        return $this->env === 'sandbox' 
-            ? 'https://sandbox.safaricom.co.ke' 
+        return $this->env === 'sandbox'
+            ? 'https://sandbox.safaricom.co.ke'
             : 'https://api.safaricom.co.ke';
     }
 
@@ -134,8 +127,13 @@ class MpesaHelper
             return Cache::get($cacheKey);
         }
 
-        $response = Http::withBasicAuth($this->consumer_key, $this->consumer_secret)
-            ->get($this->getBaseUrl() . '/oauth/v1/generate?grant_type=client_credentials');
+        // When in sandbox mode, disable SSL verification to bypass self-signed certificate issues.
+        $httpClient = Http::withBasicAuth($this->consumer_key, $this->consumer_secret);
+        if ($this->env === 'sandbox') {
+            $httpClient = $httpClient->withoutVerifying();
+        }
+
+        $response = $httpClient->get($this->getBaseUrl() . '/oauth/v1/generate?grant_type=client_credentials');
 
         if (!$response->successful()) {
             Log::error('Failed to generate access token', ['response' => $response->json()]);
@@ -146,7 +144,6 @@ class MpesaHelper
         $expiresIn = $response->json('expires_in', 3600);
 
         Cache::put($cacheKey, $token, Carbon::now()->addSeconds($expiresIn - 60));
-
         return $token;
     }
 
@@ -156,20 +153,24 @@ class MpesaHelper
         $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
         $callbackUrl = url('/mpesa/callback');
 
-        $response = Http::withToken($this->getAccessToken())
-            ->post($this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest', [
-                'BusinessShortCode' => $this->shortcode,
-                'Password'          => $password,
-                'Timestamp'         => $timestamp,
-                'TransactionType'   => 'CustomerPayBillOnline',
-                'Amount'            => $amount,
-                'PartyA'            => $phone,
-                'PartyB'            => $this->shortcode,
-                'PhoneNumber'       => $phone,
-                'CallBackURL'       => $callbackUrl,
-                'AccountReference'  => $reference,
-                'TransactionDesc'   => $description
-            ]);
+        $httpClient = Http::withToken($this->getAccessToken());
+        if ($this->env === 'sandbox') {
+            $httpClient = $httpClient->withoutVerifying();
+        }
+
+        $response = $httpClient->post($this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest', [
+            'BusinessShortCode' => $this->shortcode,
+            'Password'          => $password,
+            'Timestamp'         => $timestamp,
+            'TransactionType'   => 'CustomerPayBillOnline',
+            'Amount'            => $amount,
+            'PartyA'            => $phone,
+            'PartyB'            => $this->shortcode,
+            'PhoneNumber'       => $phone,
+            'CallBackURL'       => $callbackUrl,
+            'AccountReference'  => $reference,
+            'TransactionDesc'   => $description
+        ]);
 
         if (!$response->successful()) {
             Log::error('STK push failed', ['response' => $response->json()]);
@@ -184,13 +185,17 @@ class MpesaHelper
         $timestamp = date('YmdHis');
         $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
 
-        $response = Http::withToken($this->getAccessToken())
-            ->post($this->getBaseUrl() . '/mpesa/stkpushquery/v1/query', [
-                'BusinessShortCode' => $this->shortcode,
-                'Password'          => $password,
-                'Timestamp'         => $timestamp,
-                'CheckoutRequestID' => $checkoutRequestId
-            ]);
+        $httpClient = Http::withToken($this->getAccessToken());
+        if ($this->env === 'sandbox') {
+            $httpClient = $httpClient->withoutVerifying();
+        }
+
+        $response = $httpClient->post($this->getBaseUrl() . '/mpesa/stkpushquery/v1/query', [
+            'BusinessShortCode' => $this->shortcode,
+            'Password'          => $password,
+            'Timestamp'         => $timestamp,
+            'CheckoutRequestID' => $checkoutRequestId
+        ]);
 
         if (!$response->successful()) {
             Log::error('Transaction status check failed', ['response' => $response->json()]);
