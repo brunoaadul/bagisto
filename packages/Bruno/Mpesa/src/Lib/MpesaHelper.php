@@ -47,6 +47,16 @@ class MpesaHelper
             ?: env('MPESA_INITIATOR_NAME')
             ?: env('InitiatorName');
 
+        // Log the configuration values (with sensitive data masked)
+        Log::info('M-Pesa configuration loaded', [
+            'environment' => $this->env,
+            'shortcode' => $this->shortcode,
+            'consumer_key' => $this->consumer_key ? substr($this->consumer_key, 0, 4) . '...' : null,
+            'consumer_secret' => $this->consumer_secret ? substr($this->consumer_secret, 0, 4) . '...' : null,
+            'passkey' => $this->passkey ? substr($this->passkey, 0, 4) . '...' : null,
+            'initiator_name' => $this->initiator_name
+        ]);
+
         if (!$this->shortcode) {
             throw new \Exception('Missing required configuration: BusinessShortCode');
         }
@@ -78,16 +88,26 @@ class MpesaHelper
 
     /**
      * Retrieve a configuration value from various possible config locations.
+     *
+     * @param string $key The configuration key to retrieve
+     * @return mixed The configuration value or null if not found
      */
     private function getConfig($key)
     {
+        // First try the dedicated mpesa config file
+        $value = Config::get("mpesa.{$key}");
+        if (!empty($value)) {
+            return $value;
+        }
+
+        // Then try Bagisto's configuration paths
         $paths = [
             "sales.payment_methods.mpesa.{$key}",
             "payment_methods.mpesa.{$key}",
             "mpesa.{$key}"
         ];
 
-        // First try using Bagisto's core helper
+        // Try using Bagisto's core helper
         if (function_exists('core')) {
             foreach ($paths as $path) {
                 $value = core()->getConfigData($path);
@@ -97,7 +117,7 @@ class MpesaHelper
             }
         }
 
-        // Then try using Laravel's Config facade
+        // Then try using Laravel's Config facade with Bagisto paths
         foreach ($paths as $path) {
             $value = Config::get($path);
             if (!empty($value)) {
@@ -182,6 +202,14 @@ class MpesaHelper
         }
 
         try {
+            // Log the authentication details (with sensitive data masked)
+            Log::info('Authenticating with Daraja API', [
+                'consumer_key' => substr($this->consumer_key, 0, 4) . '...',
+                'consumer_secret' => substr($this->consumer_secret, 0, 4) . '...',
+                'environment' => $this->env,
+                'endpoint' => $this->getBaseUrl() . '/oauth/v1/generate?grant_type=client_credentials'
+            ]);
+
             // When in sandbox mode, disable SSL verification to bypass self-signed certificate issues.
             $httpClient = Http::withBasicAuth($this->consumer_key, $this->consumer_secret);
             if ($this->env === 'sandbox') {

@@ -1,123 +1,54 @@
 <?php
 
 return [
-    [
-        'key' => 'sales',
-        'name' => 'Sales',
-        'sort' => 5,
-        'info' => 'Sales configuration',
-        'fields' => [
-            [
-                'key' => 'sales.payment_methods',
-                'name' => 'Payment Methods',
-                'sort' => 5,
-                'info' => 'Payment method configurations',
-                'fields' => [
-                    [
-                        'key'    => 'sales.payment_methods.mpesa',
-                        'name'   => 'M-Pesa',
-                        'sort'   => 8,
-                        'info'   => 'M-Pesa payment method configuration',
-                        'fields' => [
-                            [
-                                'name'          => 'title',
-                                'title'         => 'Title',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => true,
-                                'info'          => 'Title of the payment method',
-                            ], [
-                                'name'          => 'description',
-                                'title'         => 'Description',
-                                'type'          => 'textarea',
-                                'channel_based' => false,
-                                'locale_based'  => true,
-                                'info'          => 'Description of the payment method',
-                            ], [
-                                'name'          => 'BusinessShortCode',
-                                'title'         => 'Business Shortcode',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa business shortcode',
-                            ], [
-                                'name'          => 'consumer_key',
-                                'title'         => 'Consumer Key',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa API consumer key',
-                            ], [
-                                'name'          => 'consumer_secret',
-                                'title'         => 'Consumer Secret',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa API consumer secret',
-                            ], [
-                                'name'          => 'passkey',
-                                'title'         => 'Passkey',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa API passkey',
-                            ], [
-                                'name'          => 'InitiatorName',
-                                'title'         => 'Initiator Name',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa initiator name',
-                            ], [
-                                'name'          => 'initiator_password',
-                                'title'         => 'Initiator Password',
-                                'type'          => 'password',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'info'          => 'M-Pesa initiator password',
-                            ], [
-                                'name'          => 'image',
-                                'title'         => 'Logo',
-                                'type'          => 'image',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                                'validation'    => 'mimes:bmp,jpeg,jpg,png,webp',
-                                'info'          => 'M-Pesa payment method logo',
-                            ], [
-                                'name'    => 'sandbox',
-                                'title'   => 'Environment',
-                                'type'    => 'select',
-                                'options' => [
-                                    [
-                                        'title' => 'Sandbox',
-                                        'value' => true,
-                                    ], [
-                                        'title' => 'Live',
-                                        'value' => false,
-                                    ],
-                                ],
-                                'validation'    => 'required',
-                                'info'          => 'Select environment (Sandbox or Live)',
-                            ], [
-                                'name'          => 'active',
-                                'title'         => 'Status',
-                                'type'          => 'boolean',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => true,
-                                'info'          => 'Enable or disable the payment method',
-                            ],
-                        ]
-                    ]
-                ]
-            ]
-        ]
-    ]
+    /*
+    |--------------------------------------------------------------------------
+    | M-Pesa Environment
+    |--------------------------------------------------------------------------
+    |
+    | This value determines the environment to use for the M-Pesa API.
+    | Set to true for sandbox/testing, false for production.
+    |
+    */
+    'sandbox' => env('MPESA_SANDBOX', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | M-Pesa Credentials
+    |--------------------------------------------------------------------------
+    |
+    | These are the credentials required to connect to the M-Pesa API.
+    | You can get these from the Safaricom Developer Portal.
+    |
+    */
+    'BusinessShortCode' => env('MPESA_BUSINESS_SHORTCODE', ''),
+    'consumer_key' => env('MPESA_CONSUMER_KEY', ''),
+    'consumer_secret' => env('MPESA_CONSUMER_SECRET', ''),
+    'passkey' => env('MPESA_PASSKEY', ''),
+    'InitiatorName' => env('MPESA_INITIATOR_NAME', ''),
+    'InitiatorPassword' => env('MPESA_INITIATOR_PASSWORD', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Callback URLs
+    |--------------------------------------------------------------------------
+    |
+    | These are the URLs that M-Pesa will use to send callbacks.
+    | These should be publicly accessible URLs.
+    |
+    */
+    'callback_url' => env('MPESA_CALLBACK_URL', ''),
+    'timeout_url' => env('MPESA_TIMEOUT_URL', ''),
+    'result_url' => env('MPESA_RESULT_URL', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Transaction Type
+    |--------------------------------------------------------------------------
+    |
+    | This is the transaction type to use for the STK Push.
+    | CustomerPayBillOnline is the most common type.
+    |
+    */
+    'transaction_type' => env('MPESA_TRANSACTION_TYPE', 'CustomerPayBillOnline'),
 ];

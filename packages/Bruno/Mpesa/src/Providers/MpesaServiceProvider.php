@@ -28,8 +28,9 @@ class MpesaServiceProvider extends ServiceProvider
         ], 'mpesa-views');
 
         $this->publishes([
-            __DIR__ . '/../Config/system.php' => config_path('mpesa.php'),
+            __DIR__ . '/../Config/system.php' => config_path('mpesa-system.php'),
             __DIR__ . '/../Config/paymentmethods.php' => config_path('mpesa-payment.php'),
+            __DIR__ . '/../Config/mpesa.php' => config_path('mpesa.php'),
         ], 'mpesa-config');
 
         $this->publishes([
@@ -80,6 +81,10 @@ class MpesaServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(
             dirname(__DIR__) . '/Config/system.php', 'core'
+        );
+
+        $this->mergeConfigFrom(
+            dirname(__DIR__) . '/Config/mpesa.php', 'mpesa'
         );
     }
 }
