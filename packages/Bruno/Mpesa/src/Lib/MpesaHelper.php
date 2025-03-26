@@ -154,11 +154,23 @@ class MpesaHelper
         }
     }
 
+    /**
+     * Get the base URL for the Daraja API based on the environment
+     *
+     * @return string The base URL for the Daraja API
+     */
     private function getBaseUrl()
     {
-        return $this->env === 'sandbox'
+        // According to Safaricom Daraja API documentation
+        // Sandbox: https://sandbox.safaricom.co.ke
+        // Production: https://api.safaricom.co.ke
+        $baseUrl = $this->env === 'sandbox'
             ? 'https://sandbox.safaricom.co.ke'
             : 'https://api.safaricom.co.ke';
+
+        Log::info('Using Daraja API base URL', ['url' => $baseUrl, 'environment' => $this->env]);
+
+        return $baseUrl;
     }
 
     private function getAccessToken()
@@ -235,29 +247,52 @@ class MpesaHelper
 
     public function initiateSTKPush($phone, $amount, $reference, $description)
     {
+        // Generate timestamp in the format YYYYMMDDHHmmss
         $timestamp = date('YmdHis');
+
+        // Generate password by base64 encoding BusinessShortCode + Passkey + Timestamp
         $password = base64_encode($this->shortcode . $this->passkey . $timestamp);
+
+        // Set callback URL - ensure this is a publicly accessible URL
         $callbackUrl = url('/mpesa/callback');
 
-        // Format amount to ensure it's an integer
+        // Log the callback URL to ensure it's correct
+        Log::info('Using callback URL', ['url' => $callbackUrl]);
+
+        // Format amount to ensure it's an integer (Daraja API requires integer amounts)
         $amount = intval($amount);
 
-        // Format phone number to ensure it's in the correct format
+        // Format phone number to ensure it's in the correct format (254XXXXXXXXX)
         $phone = preg_replace('/[^0-9]/', '', $phone);
-        if (strlen($phone) > 9 && substr($phone, 0, 3) !== '254') {
-            // If it starts with 0, replace with 254
-            $phone = '254' . substr($phone, 1);
+
+        // Handle different phone number formats
+        if (strlen($phone) > 9) {
+            if (substr($phone, 0, 1) === '0') {
+                // If it starts with 0, replace with 254
+                $phone = '254' . substr($phone, 1);
+            } else if (substr($phone, 0, 3) !== '254') {
+                // If it doesn't start with 254, add it
+                $phone = '254' . $phone;
+            }
         } elseif (strlen($phone) === 9) {
             // If it's just 9 digits, add 254 prefix
             $phone = '254' . $phone;
         }
 
+        // Log the formatted phone number
+        Log::info('Formatted phone number', ['phone' => $phone]);
+
+        // Create HTTP client with access token
         $httpClient = Http::withToken($this->getAccessToken());
+
+        // Disable SSL verification in sandbox mode to handle self-signed certificates
         if ($this->env === 'sandbox') {
             $httpClient = $httpClient->withoutVerifying();
         }
 
         try {
+            // Prepare the payload according to Daraja API documentation
+            // https://developer.safaricom.co.ke/APIs/MpesaExpressSimulate
             $payload = [
                 'BusinessShortCode' => $this->shortcode,
                 'Password'          => $password,
@@ -272,9 +307,15 @@ class MpesaHelper
                 'TransactionDesc'   => $description
             ];
 
+            // Log the complete request details for debugging
             Log::info('Initiating STK Push with payload', [
                 'payload' => $payload,
-                'endpoint' => $this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest'
+                'endpoint' => $this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest',
+                'environment' => $this->env,
+                'shortcode' => $this->shortcode,
+                'consumer_key' => substr($this->consumer_key, 0, 5) . '...',
+                'consumer_secret' => substr($this->consumer_secret, 0, 5) . '...',
+                'passkey' => substr($this->passkey, 0, 5) . '...'
             ]);
 
             $response = $httpClient->post($this->getBaseUrl() . '/mpesa/stkpush/v1/processrequest', $payload);
@@ -313,13 +354,27 @@ class MpesaHelper
             // For development/testing, return a mock response
             if ($this->env === 'sandbox') {
                 Log::info('Returning mock STK push response for development');
-                return [
+
+                // Create a realistic mock response that matches the Daraja API format
+                $merchantRequestId = '29115-' . rand(10000000, 99999999) . '-' . rand(1, 9);
+                $checkoutRequestId = 'ws_CO_' . date('YmdHis') . rand(10000, 99999);
+
+                // Store the amount in cache for later use in the mock responses
+                \Cache::put('mpesa_amount_' . $checkoutRequestId, $amount, now()->addHours(1));
+
+                // Store the merchant request ID in cache for consistency
+                \Cache::put('mpesa_merchant_request_id_' . $checkoutRequestId, $merchantRequestId, now()->addHours(1));
+
+                $mockResponse = [
                     'ResponseCode' => '0',
                     'ResponseDescription' => 'Success. Request accepted for processing',
-                    'MerchantRequestID' => 'mock_' . time(),
-                    'CheckoutRequestID' => 'ws_CO_' . time() . '_' . rand(1000, 9999),
+                    'MerchantRequestID' => $merchantRequestId,
+                    'CheckoutRequestID' => $checkoutRequestId,
                     'CustomerMessage' => 'Success. Request accepted for processing'
                 ];
+
+                Log::info('Mock STK push response', ['response' => $mockResponse]);
+                return $mockResponse;
             }
 
             throw $e;
@@ -389,16 +444,26 @@ class MpesaHelper
                 $statusCheckCount++;
                 \Cache::put('mpesa_status_check_count_' . $checkoutRequestId, $statusCheckCount, now()->addMinutes(5));
 
-                // First few checks should return pending
+                // Create a consistent MerchantRequestID for this checkout request
+                $merchantRequestId = \Cache::get('mpesa_merchant_request_id_' . $checkoutRequestId);
+                if (!$merchantRequestId) {
+                    $merchantRequestId = '29115-' . rand(10000000, 99999999) . '-' . rand(1, 9);
+                    \Cache::put('mpesa_merchant_request_id_' . $checkoutRequestId, $merchantRequestId, now()->addHours(1));
+                }
+
+                // First few checks should return pending (simulating user entering PIN)
                 if ($statusCheckCount < 3) {
-                    return [
+                    $mockResponse = [
                         'ResponseCode' => '0',
                         'ResponseDescription' => 'The service request has been accepted successfully',
-                        'MerchantRequestID' => 'mock_' . time(),
+                        'MerchantRequestID' => $merchantRequestId,
                         'CheckoutRequestID' => $checkoutRequestId,
                         'ResultCode' => '1',
                         'ResultDesc' => 'The transaction is being processed'
                     ];
+
+                    Log::info('Mock transaction status (pending)', ['response' => $mockResponse]);
+                    return $mockResponse;
                 }
                 // After a few checks, simulate either success or cancellation
                 else {
@@ -406,25 +471,33 @@ class MpesaHelper
                     $isSuccess = (rand(1, 10) <= 7);
 
                     if ($isSuccess) {
-                        return [
+                        $mockResponse = [
                             'ResponseCode' => '0',
                             'ResponseDescription' => 'The service request has been accepted successfully',
-                            'MerchantRequestID' => 'mock_' . time(),
+                            'MerchantRequestID' => $merchantRequestId,
                             'CheckoutRequestID' => $checkoutRequestId,
                             'ResultCode' => '0',
                             'ResultDesc' => 'The service request is processed successfully.',
                             'MpesaReceiptNumber' => 'MPESA' . rand(10000000, 99999999),
-                            'PhoneNumber' => session()->get('mpesa_phone', '254712345678')
+                            'PhoneNumber' => session()->get('mpesa_phone', '254712345678'),
+                            'Amount' => \Cache::get('mpesa_amount_' . $checkoutRequestId, 1),
+                            'TransactionDate' => date('YmdHis')
                         ];
+
+                        Log::info('Mock transaction status (success)', ['response' => $mockResponse]);
+                        return $mockResponse;
                     } else {
-                        return [
+                        $mockResponse = [
                             'ResponseCode' => '0',
                             'ResponseDescription' => 'The service request has been accepted successfully',
-                            'MerchantRequestID' => 'mock_' . time(),
+                            'MerchantRequestID' => $merchantRequestId,
                             'CheckoutRequestID' => $checkoutRequestId,
                             'ResultCode' => '1032',
                             'ResultDesc' => 'Request cancelled by user'
                         ];
+
+                        Log::info('Mock transaction status (cancelled)', ['response' => $mockResponse]);
+                        return $mockResponse;
                     }
                 }
             }
