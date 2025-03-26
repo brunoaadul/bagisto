@@ -101,6 +101,7 @@ class MpesaController extends Controller
             if (isset($response['ResponseCode']) && $response['ResponseCode'] === "0") {
                 session()->put('mpesa_checkout_request_id', $response['CheckoutRequestID']);
                 session()->put('mpesa_order_id', $cart->id);
+                session()->put('mpesa_phone', $formattedPhone);
 
                 return response()->json([
                     'success' => true,
@@ -285,15 +286,69 @@ class MpesaController extends Controller
             // If no cached result, check with M-Pesa API
             $response = $this->mpesa->checkTransactionStatus($checkoutRequestId);
 
+            Log::info('M-Pesa transaction status check response', ['response' => $response]);
+
             // Check if the response indicates success
             if (isset($response['ResultCode']) && $response['ResultCode'] === "0") {
+                // Process the successful payment
+                if ($orderId) {
+                    // Get the cart
+                    $cart = Cart::getCart();
+
+                    if ($cart && $cart->id == $orderId) {
+                        // Create the order from cart data
+                        $order = $this->orderRepository->create(Cart::prepareDataForOrder());
+
+                        // Update the order with payment details
+                        $this->orderRepository->update([
+                            'status' => 'processing',
+                            'mpesa_receipt' => $response['MpesaReceiptNumber'] ?? 'MPESA-' . time(),
+                            'mpesa_phone' => $response['PhoneNumber'] ?? session()->get('mpesa_phone'),
+                            'transaction_date' => now()->format('Y-m-d H:i:s')
+                        ], $order->id);
+
+                        if ($order->canInvoice()) {
+                            $this->invoiceRepository->create($this->prepareInvoiceData($order));
+                        }
+
+                        // Deactivate the current cart session
+                        Cart::deActivateCart();
+
+                        session()->flash('order', $order);
+
+                        // Store success in cache
+                        \Cache::put($cacheKey, [
+                            'success' => true,
+                            'amount' => $cart->grand_total,
+                            'receipt' => $response['MpesaReceiptNumber'] ?? 'MPESA-' . time(),
+                            'phone' => $response['PhoneNumber'] ?? session()->get('mpesa_phone'),
+                            'date' => now()->format('Y-m-d H:i:s')
+                        ], now()->addHours(1));
+
+                        return response()->json([
+                            'success' => true,
+                            'message' => 'Payment completed successfully',
+                            'redirect' => url('/checkout/success')
+                        ]);
+                    }
+                }
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Payment is being processed',
                     'status'  => $response
                 ]);
+            } else if (isset($response['ResultCode']) && $response['ResultCode'] === "1032") {
+                // User cancelled the payment
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Payment cancelled by user',
+                    'status'  => $response,
+                    'redirect' => url('/checkout/onepage')
+                ]);
             }
 
+            // Still pending
             return response()->json([
                 'success' => false,
                 'message' => $response['ResultDesc'] ?? 'Transaction is still pending',

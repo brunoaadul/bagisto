@@ -57,7 +57,28 @@
         .status-message {
             font-size: 18px;
             font-weight: 500;
-            margin: 20px 0;
+            margin: 20px 0 10px 0;
+        }
+
+        .waiting-time-container {
+            display: inline-block;
+            background-color: #f0f9ff;
+            border: 1px solid #e0f2fe;
+            border-radius: 20px;
+            padding: 5px 15px;
+            margin-bottom: 20px;
+            color: #0369a1;
+            font-size: 14px;
+        }
+
+        .waiting-label {
+            font-weight: 500;
+            margin-right: 5px;
+        }
+
+        #waiting-time {
+            font-family: monospace;
+            font-weight: 600;
         }
         
         .instructions {
@@ -113,9 +134,14 @@
         
         <div id="processing-state">
             <div class="spinner"></div>
-            
+
             <p class="status-message">Please check your phone for the M-Pesa prompt</p>
-            
+
+            <div class="waiting-time-container">
+                <span class="waiting-label">Waiting time:</span>
+                <span id="waiting-time">0:00</span>
+            </div>
+
             <div class="instructions">
                 <h2>Instructions:</h2>
                 <ol>
@@ -125,7 +151,7 @@
                     <li>Do not close this page until the process is complete</li>
                 </ol>
             </div>
-            
+
             <p>Order Reference: #{{ $orderId }}</p>
         </div>
         
@@ -163,37 +189,77 @@
             const successState = document.getElementById('success-state');
             const errorState = document.getElementById('error-state');
             const errorMessage = document.getElementById('error-message');
-            
+            const statusMessage = document.querySelector('.status-message');
+            const waitingTime = document.getElementById('waiting-time');
+
+            let secondsWaited = 0;
+            let checkCount = 0;
+
+            // Update the waiting time every second
+            const waitingInterval = setInterval(() => {
+                secondsWaited++;
+                if (waitingTime) {
+                    const minutes = Math.floor(secondsWaited / 60);
+                    const seconds = secondsWaited % 60;
+                    waitingTime.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+                }
+            }, 1000);
+
             // Check payment status every 5 seconds
             const checkStatus = () => {
+                checkCount++;
+
+                // Update status message based on how long we've been waiting
+                if (checkCount === 3) {
+                    statusMessage.textContent = "Waiting for you to enter your M-Pesa PIN...";
+                } else if (checkCount === 6) {
+                    statusMessage.textContent = "Still waiting for your confirmation...";
+                } else if (checkCount === 12) {
+                    statusMessage.textContent = "This is taking longer than usual. Please check your phone.";
+                }
+
                 fetch('{{ url("/mpesa/status/" . $orderId) }}')
                     .then(response => response.json())
                     .then(data => {
+                        console.log('Status check response:', data);
+
                         if (data.success) {
                             // Payment successful
                             processingState.classList.add('hidden');
                             successState.classList.remove('hidden');
                             errorState.classList.add('hidden');
-                            
+
+                            // Clear intervals
+                            clearInterval(statusInterval);
+                            clearInterval(waitingInterval);
+
                             // Redirect after 3 seconds
                             setTimeout(() => {
                                 window.location.href = '{{ url("/checkout/success") }}';
                             }, 3000);
-                            
-                            // Stop checking
-                            clearInterval(statusInterval);
                         } else if (data.redirect) {
                             // Payment failed with redirect
                             processingState.classList.add('hidden');
                             successState.classList.add('hidden');
                             errorState.classList.remove('hidden');
-                            
+
                             if (data.message) {
                                 errorMessage.textContent = data.message;
                             }
-                            
-                            // Stop checking
+
+                            // Clear intervals
                             clearInterval(statusInterval);
+                            clearInterval(waitingInterval);
+                        } else if (data.status && data.status.ResultCode === "1032") {
+                            // User cancelled the payment
+                            processingState.classList.add('hidden');
+                            successState.classList.add('hidden');
+                            errorState.classList.remove('hidden');
+                            errorMessage.textContent = "Payment cancelled. You cancelled the M-Pesa payment request.";
+
+                            // Clear intervals
+                            clearInterval(statusInterval);
+                            clearInterval(waitingInterval);
                         }
                         // If still processing, continue checking
                     })
@@ -201,21 +267,22 @@
                         console.error('Error checking status:', error);
                     });
             };
-            
+
             // Check immediately and then every 5 seconds
             checkStatus();
             const statusInterval = setInterval(checkStatus, 5000);
-            
+
             // Stop checking after 2 minutes (in case of timeout)
             setTimeout(() => {
                 clearInterval(statusInterval);
-                
+                clearInterval(waitingInterval);
+
                 // If still on processing state, show error
                 if (!processingState.classList.contains('hidden')) {
                     processingState.classList.add('hidden');
                     successState.classList.add('hidden');
                     errorState.classList.remove('hidden');
-                    errorMessage.textContent = 'Payment timed out. Please try again.';
+                    errorMessage.textContent = 'Payment request timed out. Please try again.';
                 }
             }, 120000); // 2 minutes
         });

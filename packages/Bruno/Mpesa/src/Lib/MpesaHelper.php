@@ -308,27 +308,49 @@ class MpesaHelper
             if ($this->env === 'sandbox') {
                 Log::info('Returning mock transaction status for development');
 
-                // Randomly return success or pending to simulate real-world behavior
-                $isSuccess = (rand(0, 1) == 1);
+                // For testing, we'll simulate different states based on how many times the status has been checked
+                // This helps simulate the real-world flow where a user needs time to enter their PIN
+                $statusCheckCount = \Cache::get('mpesa_status_check_count_' . $checkoutRequestId, 0);
+                $statusCheckCount++;
+                \Cache::put('mpesa_status_check_count_' . $checkoutRequestId, $statusCheckCount, now()->addMinutes(5));
 
-                if ($isSuccess) {
+                // First few checks should return pending
+                if ($statusCheckCount < 3) {
                     return [
                         'ResponseCode' => '0',
                         'ResponseDescription' => 'The service request has been accepted successfully',
                         'MerchantRequestID' => 'mock_' . time(),
                         'CheckoutRequestID' => $checkoutRequestId,
-                        'ResultCode' => '0',
-                        'ResultDesc' => 'The service request is processed successfully.'
+                        'ResultCode' => '1',
+                        'ResultDesc' => 'The transaction is being processed'
                     ];
-                } else {
-                    return [
-                        'ResponseCode' => '0',
-                        'ResponseDescription' => 'The service request has been accepted successfully',
-                        'MerchantRequestID' => 'mock_' . time(),
-                        'CheckoutRequestID' => $checkoutRequestId,
-                        'ResultCode' => '1032',
-                        'ResultDesc' => 'Request cancelled by user'
-                    ];
+                }
+                // After a few checks, simulate either success or cancellation
+                else {
+                    // 70% chance of success, 30% chance of cancellation
+                    $isSuccess = (rand(1, 10) <= 7);
+
+                    if ($isSuccess) {
+                        return [
+                            'ResponseCode' => '0',
+                            'ResponseDescription' => 'The service request has been accepted successfully',
+                            'MerchantRequestID' => 'mock_' . time(),
+                            'CheckoutRequestID' => $checkoutRequestId,
+                            'ResultCode' => '0',
+                            'ResultDesc' => 'The service request is processed successfully.',
+                            'MpesaReceiptNumber' => 'MPESA' . rand(10000000, 99999999),
+                            'PhoneNumber' => session()->get('mpesa_phone', '254712345678')
+                        ];
+                    } else {
+                        return [
+                            'ResponseCode' => '0',
+                            'ResponseDescription' => 'The service request has been accepted successfully',
+                            'MerchantRequestID' => 'mock_' . time(),
+                            'CheckoutRequestID' => $checkoutRequestId,
+                            'ResultCode' => '1032',
+                            'ResultDesc' => 'Request cancelled by user'
+                        ];
+                    }
                 }
             }
 
