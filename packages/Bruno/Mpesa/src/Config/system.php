@@ -5,19 +5,19 @@ return [
         'key' => 'sales',
         'name' => 'Sales',
         'sort' => 5,
-        'info' => '',
+        'info' => 'Sales configuration',
         'fields' => [
             [
                 'key' => 'sales.payment_methods',
                 'name' => 'Payment Methods',
                 'sort' => 5,
-                'info' => '',
+                'info' => 'Payment method configurations',
                 'fields' => [
                     [
                         'key'    => 'sales.payment_methods.mpesa',
-                        'name'   => 'Mpesa',
+                        'name'   => 'M-Pesa',
                         'sort'   => 8,
-                        'info'   => '',
+                        'info'   => 'M-Pesa payment method configuration',
                         'fields' => [
                             [
                                 'name'          => 'title',
@@ -26,40 +26,14 @@ return [
                                 'validation'    => 'required',
                                 'channel_based' => false,
                                 'locale_based'  => true,
+                                'info'          => 'Title of the payment method',
                             ], [
                                 'name'          => 'description',
                                 'title'         => 'Description',
                                 'type'          => 'textarea',
                                 'channel_based' => false,
                                 'locale_based'  => true,
-                            ], [
-                                'name'          => 'InitiatorName',
-                                'title'         => 'Initiator Name',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                            ], [
-                                'name'          => 'PartyA',
-                                'title'         => 'Party A',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                            ], [
-                                'name'          => 'PartyB',
-                                'title'         => 'Party B',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
-                            ], [
-                                'name'          => 'PhoneNumber',
-                                'title'         => 'Phone Number',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
+                                'info'          => 'Description of the payment method',
                             ], [
                                 'name'          => 'BusinessShortCode',
                                 'title'         => 'Business Shortcode',
@@ -67,13 +41,7 @@ return [
                                 'validation'    => 'required',
                                 'channel_based' => false,
                                 'locale_based'  => false,
-                            ], [
-                                'name'          => 'InitiatorPassword',
-                                'title'         => 'Initiator Password',
-                                'type'          => 'password',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
+                                'info'          => 'M-Pesa business shortcode',
                             ], [
                                 'name'          => 'consumer_key',
                                 'title'         => 'Consumer Key',
@@ -81,6 +49,7 @@ return [
                                 'validation'    => 'required',
                                 'channel_based' => false,
                                 'locale_based'  => false,
+                                'info'          => 'M-Pesa API consumer key',
                             ], [
                                 'name'          => 'consumer_secret',
                                 'title'         => 'Consumer Secret',
@@ -88,13 +57,7 @@ return [
                                 'validation'    => 'required',
                                 'channel_based' => false,
                                 'locale_based'  => false,
-                            ], [
-                                'name'          => 'shortcode',
-                                'title'         => 'Shortcode/Paybill',
-                                'type'          => 'text',
-                                'validation'    => 'required',
-                                'channel_based' => false,
-                                'locale_based'  => false,
+                                'info'          => 'M-Pesa API consumer secret',
                             ], [
                                 'name'          => 'passkey',
                                 'title'         => 'Passkey',
@@ -102,6 +65,23 @@ return [
                                 'validation'    => 'required',
                                 'channel_based' => false,
                                 'locale_based'  => false,
+                                'info'          => 'M-Pesa API passkey',
+                            ], [
+                                'name'          => 'InitiatorName',
+                                'title'         => 'Initiator Name',
+                                'type'          => 'text',
+                                'validation'    => 'required',
+                                'channel_based' => false,
+                                'locale_based'  => false,
+                                'info'          => 'M-Pesa initiator name',
+                            ], [
+                                'name'          => 'initiator_password',
+                                'title'         => 'Initiator Password',
+                                'type'          => 'password',
+                                'validation'    => 'required',
+                                'channel_based' => false,
+                                'locale_based'  => false,
+                                'info'          => 'M-Pesa initiator password',
                             ], [
                                 'name'          => 'image',
                                 'title'         => 'Logo',
@@ -109,6 +89,7 @@ return [
                                 'channel_based' => false,
                                 'locale_based'  => false,
                                 'validation'    => 'mimes:bmp,jpeg,jpg,png,webp',
+                                'info'          => 'M-Pesa payment method logo',
                             ], [
                                 'name'    => 'sandbox',
                                 'title'   => 'Environment',
@@ -123,13 +104,15 @@ return [
                                     ],
                                 ],
                                 'validation'    => 'required',
+                                'info'          => 'Select environment (Sandbox or Live)',
                             ], [
                                 'name'          => 'active',
                                 'title'         => 'Status',
                                 'type'          => 'boolean',
                                 'validation'    => 'required',
                                 'channel_based' => false,
-                                'locale_based'  => true
+                                'locale_based'  => true,
+                                'info'          => 'Enable or disable the payment method',
                             ],
                         ]
                     ]

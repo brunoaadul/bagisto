@@ -2,15 +2,119 @@
 
 {!! view_render_event('bagisto.shop.checkout.payment.mpesa.before') !!}
 
-<div class="paypal-button-container">
+<div class="mpesa-payment-container">
     <div class="mpesa-form">
         <div id="mpesa-payment">
-            <mpesa-payment></mpesa-payment>
+            <div class="payment-method-container">
+                <div class="payment-method-header">
+                    <span class="payment-method-title">{{ __('M-Pesa Payment') }}</span>
+                </div>
+
+                <div class="payment-method-body">
+                    <form method="POST" action="{{ route('mpesa.process') }}" id="mpesa-payment-form">
+                        @csrf
+                        <div class="control-group">
+                            <label for="mpesa_phone" class="required">{{ __('Phone Number') }}</label>
+
+                            <input
+                                type="text"
+                                class="control"
+                                id="mpesa_phone"
+                                name="mpesa_phone"
+                                placeholder="07XXXXXXXX"
+                                required
+                            />
+
+                            <span class="control-error" id="phone-error" style="display: none;">
+                                {{ __('Please enter a valid phone number') }}
+                            </span>
+                        </div>
+
+                        <div class="payment-details">
+                            <div class="row">
+                                <span class="col-6">{{ __('Amount to Pay:') }}</span>
+                                <span class="col-6 text-right">{{ core()->currency(cart()->getCart()->grand_total) }}</span>
+                            </div>
+                            <div class="row">
+                                <span class="col-6">{{ __('Order Reference:') }}</span>
+                                <span class="col-6 text-right">#{{ cart()->getCart()->id }}</span>
+                            </div>
+                        </div>
+
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-lg btn-primary" id="mpesa-submit-btn">
+                                <span>{{ __('Pay with M-Pesa') }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 {!! view_render_event('bagisto.shop.checkout.payment.mpesa.after') !!}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('mpesa-payment-form');
+        const phoneInput = document.getElementById('mpesa_phone');
+        const phoneError = document.getElementById('phone-error');
+        const submitBtn = document.getElementById('mpesa-submit-btn');
+
+        // Try to get phone from billing address
+        @if(cart()->getCart() && cart()->getCart()->billing_address && cart()->getCart()->billing_address->phone)
+            phoneInput.value = '{{ cart()->getCart()->billing_address->phone }}';
+        @endif
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Validate phone number
+            const phone = phoneInput.value.trim();
+            const phoneRegex = /^(0|254|\+254)[17][0-9]{8}$/;
+
+            if (!phoneRegex.test(phone)) {
+                phoneError.style.display = 'block';
+                return false;
+            }
+
+            phoneError.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="icon spinner"></i> <span>{{ __("Processing...") }}</span>';
+
+            // Submit form via AJAX
+            fetch('{{ route("mpesa.process") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: new URLSearchParams({
+                    'mpesa_phone': phone,
+                    '_token': '{{ csrf_token() }}'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    alert(data.message || 'Payment failed. Please try again.');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<span>{{ __("Pay with M-Pesa") }}</span>';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>{{ __("Pay with M-Pesa") }}</span>';
+            });
+        });
+    });
+</script>
 
 @push('scripts')
 <script type="text/x-template" id="mpesa-payment-template">

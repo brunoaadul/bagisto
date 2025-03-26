@@ -3,8 +3,8 @@
 return [
     'mpesa'  => [
         'code'        => 'mpesa',
-        'title'       => 'Mpesa',
-        'description' => 'Pay via Mpesa STK Push',
+        'title'       => 'M-Pesa',
+        'description' => 'Pay with M-Pesa mobile money',
         'class'       => 'Bruno\Mpesa\Payment\Mpesa',
         'active'      => true,
         'sort'        => 8,

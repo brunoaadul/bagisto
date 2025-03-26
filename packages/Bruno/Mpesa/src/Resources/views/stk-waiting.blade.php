@@ -96,9 +96,9 @@
 </head>
 <body>
     <div class="container">
-        <img src="{{ asset('vendor/mpesa/images/mpesa-logo.png') }}" alt="M-Pesa Logo" class="logo">
+        <img src="{{ asset('vendor/mpesa/images/mpesa-logo.png') }}" alt="M-Pesa Logo" class="logo" onerror="this.src='https://www.safaricom.co.ke/images/Mpesa-Logo.png'">
         <h1>M-Pesa Payment in Progress</h1>
-        
+
         <div class="steps">
             <div class="step active">
                 <span class="step-number">1</span>
@@ -115,7 +115,7 @@
         </div>
 
         <div class="spinner"></div>
-        
+
         <div class="warning">
             Please do not close this window. You will be redirected automatically once the payment is complete.
         </div>
@@ -124,7 +124,7 @@
     <script>
         let attempts = 0;
         const maxAttempts = 60; // 5 minutes (checking every 5 seconds)
-        
+
         function checkPaymentStatus() {
             if (attempts >= maxAttempts) {
                 alert('Payment verification timeout. Please contact support if amount was deducted.');
@@ -132,10 +132,10 @@
                 return;
             }
 
-            fetch('{{ $confirmUrl }}')
+            fetch('{{ route("mpesa.status", ["orderId" => $orderId]) }}')
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) {
+                    if (data.success && data.redirect) {
                         document.getElementById('step2').classList.add('active');
                         document.getElementById('step3').classList.add('active');
                         window.location.href = data.redirect;

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="200px" height="60px" viewBox="0 0 200 60" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>M-Pesa Logo</title>
+    <g id="M-Pesa-Logo" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <rect id="Background" fill="#43B02A" x="0" y="0" width="200" height="60" rx="8"></rect>
+        <path d="M30,15 L40,15 C42.7614,15 45,17.2386 45,20 L45,40 C45,42.7614 42.7614,45 40,45 L30,45 C27.2386,45 25,42.7614 25,40 L25,20 C25,17.2386 27.2386,15 30,15 Z" id="Phone" fill="#FFFFFF"></path>
+        <text id="M-PESA" font-family="Arial-BoldMT, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">
+            <tspan x="55" y="38">M-PESA</tspan>
+        </text>
+    </g>
+</svg>

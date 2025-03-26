@@ -4,6 +4,8 @@ namespace Bruno\Mpesa\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Bruno\Mpesa\Lib\MpesaHelper;
+use Illuminate\Support\Facades\Event;
+use Webkul\Theme\ViewRenderEventManager;
 
 class MpesaServiceProvider extends ServiceProvider
 {
@@ -15,9 +17,9 @@ class MpesaServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->loadRoutesFrom(__DIR__ . '/../Http/routes.php');
-        
+
         $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'mpesa');
-        
+
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'mpesa');
 
         $this->publishes([
@@ -33,7 +35,18 @@ class MpesaServiceProvider extends ServiceProvider
             __DIR__ . '/../Resources/lang' => resource_path('lang/vendor/mpesa'),
         ], 'mpesa-lang');
 
+        $this->publishes([
+            __DIR__ . '/../../publishable/assets' => public_path('vendor/mpesa'),
+        ], 'mpesa-assets');
+
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        // Include the checkout script on the checkout page
+        Event::listen('bagisto.shop.layout.head', function($viewRenderEventManager) {
+            if (request()->route()->getName() == 'shop.checkout.onepage.index') {
+                return view('mpesa::checkout-script');
+            }
+        });
     }
 
     /**
@@ -44,12 +57,12 @@ class MpesaServiceProvider extends ServiceProvider
     public function register()
     {
         $this->registerConfig();
-        
+
         $this->app->singleton(MpesaHelper::class, function ($app) {
             return new MpesaHelper();
         });
     }
-    
+
     /**
      * Register package config.
      *
@@ -65,4 +78,4 @@ class MpesaServiceProvider extends ServiceProvider
             dirname(__DIR__) . '/Config/system.php', 'core'
         );
     }
-} 
+}

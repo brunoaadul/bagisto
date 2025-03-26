@@ -33,7 +33,12 @@ class Mpesa extends Payment
     public function getImage()
     {
         $url = $this->getConfigData('image');
-        return $url ? Storage::url($url) : '';
+
+        if ($url) {
+            return Storage::url($url);
+        }
+
+        return asset('vendor/mpesa/images/mpesa-logo.svg');
     }
 
     /**
@@ -66,12 +71,42 @@ class Mpesa extends Payment
     }
 
     /**
-     * Returns payment method view component
+     * Returns payment method title
      *
      * @return string
      */
-    public function getComponent()
+    public function getTitle()
     {
-        return 'mpesa-payment';
+        return $this->getConfigData('title') ?: 'M-Pesa';
+    }
+
+    /**
+     * Returns payment method description
+     *
+     * @return string
+     */
+    public function getDescription()
+    {
+        return $this->getConfigData('description') ?: 'Pay with M-Pesa mobile money';
+    }
+
+    /**
+     * Returns true if payment method is active
+     *
+     * @return boolean
+     */
+    public function isActive()
+    {
+        return $this->getConfigData('active');
+    }
+
+    /**
+     * Returns payment method sort order
+     *
+     * @return int
+     */
+    public function getSortOrder()
+    {
+        return $this->getConfigData('sort');
     }
 }
