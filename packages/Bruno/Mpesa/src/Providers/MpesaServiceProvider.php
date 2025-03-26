@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Bruno\Mpesa\Lib\MpesaHelper;
 use Illuminate\Support\Facades\Event;
 use Webkul\Theme\ViewRenderEventManager;
+use Webkul\Checkout\Facades\Cart;
 
 class MpesaServiceProvider extends ServiceProvider
 {
@@ -41,10 +42,13 @@ class MpesaServiceProvider extends ServiceProvider
 
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
-        // Include the checkout script on the checkout page
-        Event::listen('bagisto.shop.layout.head', function($viewRenderEventManager) {
+        // Include the M-Pesa modal and checkout override on the checkout page
+        Event::listen('bagisto.shop.layout.body.after', function($viewRenderEventManager) {
             if (request()->route()->getName() == 'shop.checkout.onepage.index') {
-                return view('mpesa::checkout-script');
+                $cart = Cart::getCart();
+                if ($cart) {
+                    return view('mpesa::mpesa-modal', ['cart' => $cart]) . view('mpesa::checkout-override');
+                }
             }
         });
     }

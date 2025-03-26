@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="200px" height="60px" viewBox="0 0 200 60" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-    <title>M-Pesa Logo</title>
-    <g id="M-Pesa-Logo" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+    <title>M-PESA Logo</title>
+    <g id="M-PESA-Logo" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <rect id="Background" fill="#43B02A" x="0" y="0" width="200" height="60" rx="8"></rect>
-        <path d="M30,15 L40,15 C42.7614,15 45,17.2386 45,20 L45,40 C45,42.7614 42.7614,45 40,45 L30,45 C27.2386,45 25,42.7614 25,40 L25,20 C25,17.2386 27.2386,15 30,15 Z" id="Phone" fill="#FFFFFF"></path>
-        <text id="M-PESA" font-family="Arial-BoldMT, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">
-            <tspan x="55" y="38">M-PESA</tspan>
-        </text>
+        <g id="Logo" transform="translate(20, 15)" fill="#FFFFFF">
+            <path d="M0,30 L10,30 L10,0 L0,0 L0,30 Z M15,30 L25,30 L25,0 L15,0 L15,30 Z M35,0 L30,15 L40,15 L35,30 L45,30 L55,0 L35,0 Z M60,0 L60,30 L80,30 L80,25 L70,25 L70,20 L80,20 L80,15 L70,15 L70,5 L80,5 L80,0 L60,0 Z M85,0 L85,5 L90,5 L90,25 L85,25 L85,30 L105,30 L105,25 L100,25 L100,5 L105,5 L105,0 L85,0 Z M110,0 L110,30 L130,30 L130,25 L120,25 L120,0 L110,0 Z M135,0 L135,30 L155,30 L155,25 L145,25 L145,0 L135,0 Z" id="M-PESA"></path>
+        </g>
     </g>
 </svg>

@@ -53,10 +53,11 @@ class Mpesa extends Payment
         }
 
         return [
-            'title' => 'Mpesa Payment',
-            'description' => 'Pay using Mpesa',
+            'title' => 'M-Pesa Payment',
+            'description' => 'Pay using M-Pesa mobile money',
             'cart' => Cart::getCart(),
             'billingAddress' => Cart::getCart()->billing_address,
+            'html' => view('mpesa::mpesa-form')->render(),
         ];
     }
 
@@ -67,7 +68,7 @@ class Mpesa extends Payment
      */
     public function getPaymentView()
     {
-        return 'mpesa::mpesa-form';
+        return 'shop::checkout.onepage.payment';
     }
 
     /**
