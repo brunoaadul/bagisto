@@ -103,11 +103,22 @@ class MpesaController extends Controller
                 session()->put('mpesa_order_id', $cart->id);
                 session()->put('mpesa_phone', $formattedPhone);
 
+                // Check if we're in sandbox mode
+                $isSandbox = config('mpesa.sandbox', false);
+
+                $message = 'STK push sent successfully';
+
+                // Add additional information for sandbox mode
+                if ($isSandbox) {
+                    $message .= '. IMPORTANT: In sandbox mode, you need to have a phone number registered in the Safaricom sandbox environment. If you don\'t receive a prompt, please contact Safaricom to register your phone number in the sandbox.';
+                }
+
                 return response()->json([
                     'success' => true,
-                    'message' => 'STK push sent successfully',
+                    'message' => $message,
                     'redirect_url' => url('/mpesa/waiting/' . $cart->id),
-                    'checkout_request_id' => $response['CheckoutRequestID']
+                    'checkout_request_id' => $response['CheckoutRequestID'],
+                    'sandbox_mode' => $isSandbox
                 ]);
             }
 

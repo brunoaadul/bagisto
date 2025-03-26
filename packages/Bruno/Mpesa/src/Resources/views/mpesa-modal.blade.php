@@ -16,13 +16,15 @@
                 <div class="form-group">
                     <label for="mpesa_phone">Phone Number <span style="color: #999; font-weight: normal; font-size: 14px;">(e.g., 07XXXXXXXX)</span></label>
                     <input
-                        type="text"
+                        type="tel"
                         id="mpesa_phone"
                         name="mpesa_phone"
                         class="form-control"
                         required
                         placeholder="Enter your M-Pesa phone number"
                         value="{{ $cart->billing_address ? $cart->billing_address->phone : '' }}"
+                        pattern="(0|254|\+254)[17][0-9]{8}"
+                        inputmode="numeric"
                     >
                     <div id="phone-error" class="error-message" style="display: none;">
                         Please enter a valid phone number
@@ -67,44 +69,55 @@
 </div>
 
 <style>
-/* Modal Styles */
+/* Mobile-first approach - base styles are for mobile */
 .mpesa-modal {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: #fff;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     z-index: 10000;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 .mpesa-modal-content {
     background-color: #fff;
-    border-radius: 8px;
-    width: 90%;
-    max-width: 500px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    border-radius: 0;
+    width: 100%;
+    max-width: 100%;
+    box-shadow: none;
     position: relative;
     animation: modalFadeIn 0.3s ease-out;
+    overflow: auto;
+    height: 100vh; /* Full height */
+    font-size: 16px;
 }
 
 @keyframes modalFadeIn {
-    from { opacity: 0; transform: translateY(-20px); }
+    from { opacity: 0; transform: translateY(-10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 .mpesa-modal-close {
     position: absolute;
-    top: 15px;
-    right: 20px;
-    font-size: 28px;
+    top: 10px;
+    right: 15px;
+    font-size: 24px;
     cursor: pointer;
     color: #666;
     transition: color 0.2s;
     line-height: 1;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
 }
 
 .mpesa-modal-close:hover {
@@ -112,7 +125,7 @@
 }
 
 .mpesa-modal-header {
-    padding: 20px;
+    padding: 15px;
     border-bottom: 1px solid #eee;
     background-color: #f8f9fa;
     border-top-left-radius: 8px;
@@ -121,36 +134,39 @@
 
 .mpesa-modal-header h2 {
     margin: 0;
-    font-size: 22px;
+    font-size: 18px;
     color: #333;
     font-weight: 600;
 }
 
 .mpesa-modal-body {
-    padding: 25px;
+    padding: 20px 15px;
 }
 
 /* Form Styles */
 .form-group {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     font-weight: 500;
     color: #333;
-    font-size: 16px;
+    font-size: 15px;
 }
 
 .form-control {
     width: 100%;
-    padding: 12px 15px;
+    padding: 12px;
     border: 1px solid #ddd;
     border-radius: 6px;
     font-size: 16px;
     transition: all 0.2s;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-sizing: border-box;
+    -webkit-appearance: none; /* Removes iOS styling */
+    height: 48px; /* Taller input for better touch targets */
 }
 
 .form-control:focus {
@@ -170,15 +186,15 @@
 .payment-details {
     background-color: #f9fafb;
     border-radius: 6px;
-    padding: 18px;
-    margin-bottom: 25px;
+    padding: 15px;
+    margin-bottom: 20px;
     border: 1px solid #eee;
 }
 
 .detail-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     font-size: 15px;
 }
 
@@ -198,13 +214,15 @@
 /* Button Styles */
 .button-container {
     display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 25px;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 30px;
+    margin-bottom: 30px;
+    padding: 0 15px;
 }
 
 .btn-cancel {
-    padding: 12px 20px;
+    padding: 14px 20px;
     background-color: #f3f4f6;
     color: #374151;
     border: none;
@@ -213,23 +231,36 @@
     cursor: pointer;
     font-size: 16px;
     transition: background-color 0.2s;
+    order: 2; /* Show cancel button below submit button on mobile */
+    height: 50px; /* Taller button for better touch targets */
+    touch-action: manipulation; /* Improves touch response */
+    text-align: center;
 }
 
 .btn-cancel:hover {
     background-color: #e5e7eb;
 }
 
+.btn-cancel:active {
+    transform: translateY(1px);
+}
+
 .btn-submit {
-    padding: 12px 24px;
+    padding: 16px 20px;
     background-color: #43B02A;
     color: white;
     border: none;
     border-radius: 6px;
     font-weight: 600;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 18px;
     transition: background-color 0.2s;
     box-shadow: 0 2px 4px rgba(67, 176, 42, 0.2);
+    -webkit-appearance: none; /* Removes iOS styling */
+    text-align: center;
+    order: 1; /* Show submit button above cancel button on mobile */
+    height: 60px; /* Taller button for better touch targets */
+    touch-action: manipulation; /* Improves touch response */
 }
 
 .btn-submit:hover {
@@ -243,34 +274,128 @@
 /* Processing State */
 .processing-message {
     text-align: center;
-    padding: 30px 0;
+    padding: 20px 0;
 }
 
 .processing-message p {
-    margin: 12px 0;
-    font-size: 17px;
+    margin: 10px 0;
+    font-size: 16px;
     color: #333;
 }
 
 .processing-message .small {
     font-size: 14px;
     color: #666;
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
 .spinner {
     display: inline-block;
-    width: 50px;
-    height: 50px;
+    width: 40px;
+    height: 40px;
     border: 4px solid rgba(67, 176, 42, 0.1);
     border-radius: 50%;
     border-top-color: #43B02A;
     animation: spin 1s ease-in-out infinite;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
 }
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* Tablet and desktop styles */
+@media (min-width: 768px) {
+    .mpesa-modal {
+        background-color: rgba(0, 0, 0, 0.5);
+        align-items: center;
+        padding: 0 10px;
+    }
+
+    .mpesa-modal-content {
+        width: 90%;
+        max-width: 500px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        height: auto;
+        max-height: 90vh;
+    }
+
+    .mpesa-modal-close {
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+    }
+
+    .mpesa-modal-header {
+        padding: 20px;
+    }
+
+    .mpesa-modal-header h2 {
+        font-size: 22px;
+    }
+
+    .mpesa-modal-body {
+        padding: 25px;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+
+    .form-control {
+        padding: 12px 15px;
+        height: auto;
+    }
+
+    .payment-details {
+        padding: 18px;
+        margin-bottom: 25px;
+    }
+
+    .detail-row {
+        margin-bottom: 10px;
+    }
+
+    .button-container {
+        flex-direction: row;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .btn-cancel {
+        order: 1; /* Restore normal order on desktop */
+        padding: 12px 20px;
+        height: auto;
+    }
+
+    .btn-submit {
+        order: 2; /* Restore normal order on desktop */
+        padding: 12px 24px;
+        min-width: 120px;
+        height: auto;
+    }
+
+    .processing-message {
+        padding: 30px 0;
+    }
+
+    .processing-message p {
+        margin: 12px 0;
+        font-size: 17px;
+    }
+
+    .spinner {
+        width: 50px;
+        height: 50px;
+        margin-bottom: 20px;
+    }
 }
 </style>
 

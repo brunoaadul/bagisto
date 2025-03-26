@@ -269,7 +269,11 @@ class MpesaHelper
         $amount = intval($amount);
 
         // Format phone number to ensure it's in the correct format (254XXXXXXXXX)
+        // Remove any non-numeric characters
         $phone = preg_replace('/[^0-9]/', '', $phone);
+
+        // Log the original phone number
+        Log::info('Original phone number', ['phone' => $phone]);
 
         // Handle different phone number formats
         if (strlen($phone) > 9) {
@@ -283,6 +287,13 @@ class MpesaHelper
         } elseif (strlen($phone) === 9) {
             // If it's just 9 digits, add 254 prefix
             $phone = '254' . $phone;
+        }
+
+        // For sandbox testing, ensure the phone number is registered in the Safaricom sandbox
+        // Safaricom sandbox typically uses test phone numbers like 254708374149
+        if ($this->env === 'sandbox') {
+            // Log a warning if the phone number might not be registered in the sandbox
+            Log::warning('Make sure this phone number is registered in the Safaricom sandbox', ['phone' => $phone]);
         }
 
         // Log the formatted phone number

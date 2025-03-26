@@ -22,6 +22,8 @@
             border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
             text-align: center;
+            width: 90%;
+            box-sizing: border-box;
         }
         
         .logo {
@@ -122,6 +124,100 @@
         .hidden {
             display: none;
         }
+
+        .sandbox-notice {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff8e6;
+            border: 1px solid #ffeeba;
+            border-radius: 6px;
+            color: #856404;
+        }
+
+        .sandbox-notice strong {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #856404;
+        }
+
+        .sandbox-notice p {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .sandbox-notice ul {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 14px;
+        }
+
+        .sandbox-notice li {
+            margin-bottom: 5px;
+        }
+
+        /* Responsive styles for smaller screens */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 30px auto;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            p {
+                font-size: 14px;
+            }
+
+            .instructions {
+                padding: 12px;
+            }
+
+            .instructions h2 {
+                font-size: 16px;
+            }
+
+            .instructions li {
+                font-size: 14px;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+
+            .sandbox-notice {
+                padding: 12px;
+            }
+
+            .sandbox-notice strong {
+                font-size: 14px;
+            }
+
+            .sandbox-notice p, .sandbox-notice li {
+                font-size: 13px;
+            }
+        }
+
+        /* Extra small devices */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+                margin: 20px auto;
+                width: 95%;
+            }
+
+            .logo img {
+                width: 120px;
+            }
+
+            .spinner {
+                width: 40px;
+                height: 40px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -150,6 +246,18 @@
                     <li>Once payment is complete, this page will automatically update</li>
                     <li>Do not close this page until the process is complete</li>
                 </ol>
+
+                @if(config('mpesa.sandbox', false))
+                <div class="sandbox-notice">
+                    <strong>SANDBOX MODE</strong>
+                    <p>This is running in sandbox/test mode. For the STK prompt to appear on your phone:</p>
+                    <ul>
+                        <li>Your phone number must be registered in the Safaricom sandbox environment</li>
+                        <li>Contact Safaricom Developer Support to register your phone number</li>
+                        <li>Use a test phone number provided by Safaricom (e.g., 254708374149)</li>
+                    </ul>
+                </div>
+                @endif
             </div>
 
             <p>Order Reference: #{{ $orderId }}</p>

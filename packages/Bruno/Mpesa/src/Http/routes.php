@@ -9,7 +9,7 @@ Route::group([
     Route::prefix('mpesa')->group(function () {
         Route::match(['get', 'post'], 'process', [MpesaController::class, 'initiateSTK'])->name('mpesa.process');
         Route::get('waiting/{orderId}', function($orderId) {
-            return view('mpesa::stk-waiting', compact('orderId'));
+            return view('mpesa::stk-waiting-new', compact('orderId'));
         })->name('mpesa.waiting');
         Route::get('status/{orderId}', [MpesaController::class, 'checkStatus'])->name('mpesa.status');
         Route::post('callback', [MpesaController::class, 'callback'])->name('mpesa.callback');
