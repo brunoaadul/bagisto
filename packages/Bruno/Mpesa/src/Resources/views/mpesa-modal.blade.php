@@ -7,7 +7,7 @@
         </div>
         <div class="mpesa-modal-body">
             <div class="mpesa-logo-container" style="text-align: center; margin-bottom: 20px;">
-                <img src="{{ asset('vendor/mpesa/images/mpesa-logo.svg') }}" alt="M-Pesa Logo" style="height: 50px; margin-bottom: 10px;">
+                <img src="{{ asset('vendor/mpesa/images/mpesa-logo.png') }}" alt="M-Pesa Logo" style="height: 50px; margin-bottom: 10px;" onerror="this.onerror=null; this.src='{{ asset('vendor/mpesa/images/mpesa-text-logo.svg') }}'; if(this.src.indexOf('mpesa-text-logo.svg') !== -1 && this.naturalWidth === 0) { this.style.display='none'; this.insertAdjacentHTML('afterend', '<div style=\'background-color: #43B02A; color: white; padding: 8px 15px; border-radius: 4px; font-weight: bold; font-size: 18px; display: inline-block; margin-bottom: 10px;\'>M-PESA</div>'); }">
                 <p style="color: #666; font-size: 14px; margin: 0;">Fast, Secure Mobile Money Payments</p>
             </div>
 

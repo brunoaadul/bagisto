@@ -5,7 +5,7 @@
 <div class="mpesa-payment-container">
     <div class="mpesa-header">
         <div class="mpesa-logo">
-            <img src="{{ asset('vendor/mpesa/images/mpesa-logo.svg') }}" alt="M-Pesa Logo">
+            <img src="{{ asset('vendor/mpesa/images/mpesa-logo.png') }}" alt="M-Pesa Logo" onerror="this.onerror=null; this.src='{{ asset('vendor/mpesa/images/mpesa-text-logo.svg') }}'; if(this.src.indexOf('mpesa-text-logo.svg') !== -1 && this.naturalWidth === 0) { this.style.display='none'; this.insertAdjacentHTML('afterend', '<div style=\'background-color: #43B02A; color: white; padding: 8px 15px; border-radius: 4px; font-weight: bold; font-size: 18px;\'>M-PESA</div>'); }">
         </div>
         <h3 class="mpesa-title">{{ __('M-Pesa Mobile Money') }}</h3>
     </div>
