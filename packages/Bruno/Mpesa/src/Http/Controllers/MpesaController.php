@@ -105,7 +105,7 @@ class MpesaController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'STK push sent successfully',
-                    'redirect_url' => route('mpesa.waiting', ['orderId' => $cart->id]),
+                    'redirect_url' => url('/mpesa/waiting/' . $cart->id),
                     'checkout_request_id' => $response['CheckoutRequestID']
                 ]);
             }
@@ -270,14 +270,14 @@ class MpesaController extends Controller
                     return response()->json([
                         'success' => true,
                         'message' => 'Payment completed successfully',
-                        'redirect' => route('shop.checkout.success')
+                        'redirect' => url('/checkout/success')
                     ]);
                 } else {
                     // Payment failed
                     return response()->json([
                         'success' => false,
                         'message' => $cachedResult['message'] ?? 'Payment failed',
-                        'redirect' => route('shop.checkout.cart.index')
+                        'redirect' => url('/checkout/onepage')
                     ]);
                 }
             }

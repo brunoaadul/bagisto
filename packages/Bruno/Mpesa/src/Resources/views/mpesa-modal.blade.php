@@ -6,24 +6,29 @@
             <h2>M-Pesa Payment</h2>
         </div>
         <div class="mpesa-modal-body">
-            <form id="mpesa-payment-form" method="POST" action="{{ route('mpesa.process') }}">
+            <div class="mpesa-logo-container" style="text-align: center; margin-bottom: 20px;">
+                <img src="{{ asset('vendor/mpesa/images/mpesa-logo.svg') }}" alt="M-Pesa Logo" style="height: 50px; margin-bottom: 10px;">
+                <p style="color: #666; font-size: 14px; margin: 0;">Fast, Secure Mobile Money Payments</p>
+            </div>
+
+            <form id="mpesa-payment-form" method="POST" action="{{ url('/mpesa/process') }}">
                 @csrf
                 <div class="form-group">
-                    <label for="mpesa_phone">Phone Number (e.g., 07XXXXXXXX)</label>
-                    <input 
-                        type="text" 
-                        id="mpesa_phone" 
-                        name="mpesa_phone" 
-                        class="form-control" 
-                        required 
-                        placeholder="07XXXXXXXX"
+                    <label for="mpesa_phone">Phone Number <span style="color: #999; font-weight: normal; font-size: 14px;">(e.g., 07XXXXXXXX)</span></label>
+                    <input
+                        type="text"
+                        id="mpesa_phone"
+                        name="mpesa_phone"
+                        class="form-control"
+                        required
+                        placeholder="Enter your M-Pesa phone number"
                         value="{{ $cart->billing_address ? $cart->billing_address->phone : '' }}"
                     >
                     <div id="phone-error" class="error-message" style="display: none;">
                         Please enter a valid phone number
                     </div>
                 </div>
-                
+
                 <div class="payment-details">
                     <div class="detail-row">
                         <span>Amount:</span>
@@ -34,18 +39,27 @@
                         <span>#{{ $cart->id }}</span>
                     </div>
                 </div>
-                
+
+                <div style="font-size: 14px; color: #666; margin-bottom: 20px; line-height: 1.5;">
+                    <p style="margin: 0 0 10px 0;">After clicking "Pay Now":</p>
+                    <ol style="margin: 0; padding-left: 20px;">
+                        <li>You'll receive an M-Pesa prompt on your phone</li>
+                        <li>Enter your M-Pesa PIN to complete the payment</li>
+                    </ol>
+                </div>
+
                 <div class="button-container">
                     <button type="button" id="mpesa-cancel-btn" class="btn-cancel">Cancel</button>
                     <button type="submit" id="mpesa-submit-btn" class="btn-submit">Pay Now</button>
                 </div>
             </form>
-            
+
             <div id="mpesa-processing" style="display: none;">
                 <div class="processing-message">
                     <div class="spinner"></div>
                     <p>Processing your payment...</p>
                     <p class="small">Please check your phone for the M-Pesa prompt</p>
+                    <p class="small">Do not close this window</p>
                 </div>
             </div>
         </div>
@@ -64,7 +78,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: 10000;
 }
 
 .mpesa-modal-content {
@@ -74,140 +88,185 @@
     max-width: 500px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     position: relative;
+    animation: modalFadeIn 0.3s ease-out;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .mpesa-modal-close {
     position: absolute;
     top: 15px;
     right: 20px;
-    font-size: 24px;
+    font-size: 28px;
     cursor: pointer;
     color: #666;
+    transition: color 0.2s;
+    line-height: 1;
+}
+
+.mpesa-modal-close:hover {
+    color: #333;
 }
 
 .mpesa-modal-header {
     padding: 20px;
     border-bottom: 1px solid #eee;
+    background-color: #f8f9fa;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
 }
 
 .mpesa-modal-header h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     color: #333;
+    font-weight: 600;
 }
 
 .mpesa-modal-body {
-    padding: 20px;
+    padding: 25px;
 }
 
 /* Form Styles */
 .form-group {
-    margin-bottom: 20px;
+    margin-bottom: 25px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     font-weight: 500;
     color: #333;
+    font-size: 16px;
 }
 
 .form-control {
     width: 100%;
-    padding: 10px 12px;
+    padding: 12px 15px;
     border: 1px solid #ddd;
-    border-radius: 4px;
+    border-radius: 6px;
     font-size: 16px;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .form-control:focus {
-    border-color: #0041ff;
+    border-color: #43B02A;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(0, 65, 255, 0.1);
+    box-shadow: 0 0 0 3px rgba(67, 176, 42, 0.15);
 }
 
 .error-message {
     color: #e53e3e;
     font-size: 14px;
-    margin-top: 5px;
+    margin-top: 8px;
+    font-weight: 500;
 }
 
 /* Payment Details */
 .payment-details {
     background-color: #f9fafb;
-    border-radius: 4px;
-    padding: 15px;
-    margin-bottom: 20px;
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 25px;
+    border: 1px solid #eee;
 }
 
 .detail-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
+    font-size: 15px;
 }
 
 .detail-row:last-child {
     margin-bottom: 0;
+    font-weight: 600;
+}
+
+.detail-row span:first-child {
+    color: #555;
+}
+
+.detail-row span:last-child {
+    color: #333;
 }
 
 /* Button Styles */
 .button-container {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 25px;
 }
 
 .btn-cancel {
-    padding: 10px 16px;
+    padding: 12px 20px;
     background-color: #f3f4f6;
     color: #374151;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     font-weight: 500;
     cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.2s;
+}
+
+.btn-cancel:hover {
+    background-color: #e5e7eb;
 }
 
 .btn-submit {
-    padding: 10px 16px;
-    background-color: #0041ff;
+    padding: 12px 24px;
+    background-color: #43B02A;
     color: white;
     border: none;
-    border-radius: 4px;
-    font-weight: 500;
+    border-radius: 6px;
+    font-weight: 600;
     cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.2s;
+    box-shadow: 0 2px 4px rgba(67, 176, 42, 0.2);
 }
 
 .btn-submit:hover {
-    background-color: #0037d9;
+    background-color: #3a9824;
+}
+
+.btn-submit:active {
+    transform: translateY(1px);
 }
 
 /* Processing State */
 .processing-message {
     text-align: center;
-    padding: 20px 0;
+    padding: 30px 0;
 }
 
 .processing-message p {
-    margin: 10px 0;
-    font-size: 16px;
+    margin: 12px 0;
+    font-size: 17px;
     color: #333;
 }
 
 .processing-message .small {
     font-size: 14px;
     color: #666;
+    margin-top: 8px;
 }
 
 .spinner {
     display: inline-block;
-    width: 40px;
-    height: 40px;
-    border: 4px solid rgba(0, 65, 255, 0.1);
+    width: 50px;
+    height: 50px;
+    border: 4px solid rgba(67, 176, 42, 0.1);
     border-radius: 50%;
-    border-top-color: #0041ff;
+    border-top-color: #43B02A;
     animation: spin 1s ease-in-out infinite;
-    margin-bottom: 15px;
+    margin-bottom: 20px;
 }
 
 @keyframes spin {
@@ -258,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function() {
         processingDiv.style.display = 'block';
         
         // Submit form via AJAX
-        fetch('{{ route("mpesa.process") }}', {
+        fetch('{{ url("/mpesa/process") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',

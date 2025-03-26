@@ -44,7 +44,7 @@ class MpesaServiceProvider extends ServiceProvider
 
         // Include the M-Pesa modal and checkout override on the checkout page
         Event::listen('bagisto.shop.layout.body.after', function($viewRenderEventManager) {
-            if (request()->route()->getName() == 'shop.checkout.onepage.index') {
+            if (request()->is('checkout/onepage') || request()->is('checkout/onepage/*')) {
                 $cart = Cart::getCart();
                 if ($cart) {
                     return view('mpesa::mpesa-modal', ['cart' => $cart]) . view('mpesa::checkout-override');

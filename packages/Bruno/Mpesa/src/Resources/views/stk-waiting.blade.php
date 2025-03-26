@@ -139,7 +139,7 @@
             
             <p>Your payment has been processed successfully.</p>
             
-            <a href="{{ route('shop.checkout.success') }}" class="btn">Continue to Order Confirmation</a>
+            <a href="{{ url('/checkout/success') }}" class="btn">Continue to Order Confirmation</a>
         </div>
         
         <div id="error-state" class="hidden">
@@ -153,7 +153,7 @@
             
             <p id="error-message">There was a problem processing your payment.</p>
             
-            <a href="{{ route('shop.checkout.cart.index') }}" class="btn">Return to Cart</a>
+            <a href="{{ url('/checkout/onepage') }}" class="btn">Return to Checkout</a>
         </div>
     </div>
     
@@ -166,7 +166,7 @@
             
             // Check payment status every 5 seconds
             const checkStatus = () => {
-                fetch('{{ route("mpesa.status", ["orderId" => $orderId]) }}')
+                fetch('{{ url("/mpesa/status/" . $orderId) }}')
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
@@ -177,7 +177,7 @@
                             
                             // Redirect after 3 seconds
                             setTimeout(() => {
-                                window.location.href = '{{ route("shop.checkout.success") }}';
+                                window.location.href = '{{ url("/checkout/success") }}';
                             }, 3000);
                             
                             // Stop checking
