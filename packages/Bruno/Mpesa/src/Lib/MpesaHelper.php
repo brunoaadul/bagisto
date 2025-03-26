@@ -204,12 +204,7 @@ class MpesaHelper
                     'error_message' => $response->json()['errorMessage'] ?? 'Unknown error'
                 ]);
 
-                // If we're in sandbox mode, we'll continue with mock data
-                if ($this->env === 'sandbox') {
-                    Log::info('In sandbox mode, continuing with dummy token despite API error');
-                } else {
-                    throw new \Exception('Failed to generate access token: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
-                }
+                throw new \Exception('Failed to generate access token: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
             }
 
             // Check if the response contains the expected data
@@ -221,26 +216,9 @@ class MpesaHelper
                 return $token;
             }
 
-            // If we're in sandbox mode and the response doesn't contain the expected data, use a dummy token
-            if ($this->env === 'sandbox') {
-                Log::info('Response successful but missing access_token, using dummy token in sandbox mode');
-                $dummyToken = 'dummy_token_for_development_' . time();
-                Cache::put($cacheKey, $dummyToken, Carbon::now()->addMinutes(5));
-                return $dummyToken;
-            }
-
             throw new \Exception('Failed to extract access token from response');
         } catch (\Exception $e) {
             Log::error('Exception getting access token: ' . $e->getMessage());
-
-            // For development purposes, return a dummy token
-            if ($this->env === 'sandbox') {
-                $dummyToken = 'dummy_token_for_development_' . time();
-                Log::info('Using dummy token for development: ' . $dummyToken);
-                Cache::put($cacheKey, $dummyToken, Carbon::now()->addMinutes(5));
-                return $dummyToken;
-            }
-
             throw $e;
         }
     }
@@ -334,49 +312,15 @@ class MpesaHelper
                     'error_message' => $response->json()['errorMessage'] ?? 'Unknown error'
                 ]);
 
-                // If we're in sandbox mode, we'll continue with mock data
-                if ($this->env === 'sandbox') {
-                    Log::info('In sandbox mode, continuing with mock data despite API error');
-                } else {
-                    throw new \Exception('Failed to initiate STK push: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
-                }
+                throw new \Exception('Failed to initiate STK push: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
             }
 
             if ($response->successful()) {
                 Log::info('STK Push successful', ['response' => $response->json()]);
                 return $response->json();
             }
-
-            // If we're in sandbox mode and the response wasn't successful, we'll fall through to the mock data below
         } catch (\Exception $e) {
             Log::error('Exception during STK push: ' . $e->getMessage());
-
-            // For development/testing, return a mock response
-            if ($this->env === 'sandbox') {
-                Log::info('Returning mock STK push response for development');
-
-                // Create a realistic mock response that matches the Daraja API format
-                $merchantRequestId = '29115-' . rand(10000000, 99999999) . '-' . rand(1, 9);
-                $checkoutRequestId = 'ws_CO_' . date('YmdHis') . rand(10000, 99999);
-
-                // Store the amount in cache for later use in the mock responses
-                \Cache::put('mpesa_amount_' . $checkoutRequestId, $amount, now()->addHours(1));
-
-                // Store the merchant request ID in cache for consistency
-                \Cache::put('mpesa_merchant_request_id_' . $checkoutRequestId, $merchantRequestId, now()->addHours(1));
-
-                $mockResponse = [
-                    'ResponseCode' => '0',
-                    'ResponseDescription' => 'Success. Request accepted for processing',
-                    'MerchantRequestID' => $merchantRequestId,
-                    'CheckoutRequestID' => $checkoutRequestId,
-                    'CustomerMessage' => 'Success. Request accepted for processing'
-                ];
-
-                Log::info('Mock STK push response', ['response' => $mockResponse]);
-                return $mockResponse;
-            }
-
             throw $e;
         }
     }
@@ -415,13 +359,7 @@ class MpesaHelper
             // Check if the response is successful
             if (!$response->successful()) {
                 Log::error('Transaction status check failed', ['response' => $response->json()]);
-
-                // If we're in sandbox mode, we'll continue with mock data
-                if ($this->env === 'sandbox') {
-                    Log::info('In sandbox mode, continuing with mock data despite API error');
-                } else {
-                    throw new \Exception('Failed to check transaction status: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
-                }
+                throw new \Exception('Failed to check transaction status: ' . ($response->json()['errorMessage'] ?? 'Unknown error'));
             }
 
             // If we got a successful response, log and return it
@@ -429,79 +367,8 @@ class MpesaHelper
                 Log::info('Transaction status check successful', ['response' => $response->json()]);
                 return $response->json();
             }
-
-            // If we're in sandbox mode and the response wasn't successful, we'll fall through to the mock data below
         } catch (\Exception $e) {
             Log::error('Exception during transaction status check: ' . $e->getMessage());
-
-            // For development/testing, return a mock response
-            if ($this->env === 'sandbox') {
-                Log::info('Returning mock transaction status for development');
-
-                // For testing, we'll simulate different states based on how many times the status has been checked
-                // This helps simulate the real-world flow where a user needs time to enter their PIN
-                $statusCheckCount = \Cache::get('mpesa_status_check_count_' . $checkoutRequestId, 0);
-                $statusCheckCount++;
-                \Cache::put('mpesa_status_check_count_' . $checkoutRequestId, $statusCheckCount, now()->addMinutes(5));
-
-                // Create a consistent MerchantRequestID for this checkout request
-                $merchantRequestId = \Cache::get('mpesa_merchant_request_id_' . $checkoutRequestId);
-                if (!$merchantRequestId) {
-                    $merchantRequestId = '29115-' . rand(10000000, 99999999) . '-' . rand(1, 9);
-                    \Cache::put('mpesa_merchant_request_id_' . $checkoutRequestId, $merchantRequestId, now()->addHours(1));
-                }
-
-                // First few checks should return pending (simulating user entering PIN)
-                if ($statusCheckCount < 3) {
-                    $mockResponse = [
-                        'ResponseCode' => '0',
-                        'ResponseDescription' => 'The service request has been accepted successfully',
-                        'MerchantRequestID' => $merchantRequestId,
-                        'CheckoutRequestID' => $checkoutRequestId,
-                        'ResultCode' => '1',
-                        'ResultDesc' => 'The transaction is being processed'
-                    ];
-
-                    Log::info('Mock transaction status (pending)', ['response' => $mockResponse]);
-                    return $mockResponse;
-                }
-                // After a few checks, simulate either success or cancellation
-                else {
-                    // 70% chance of success, 30% chance of cancellation
-                    $isSuccess = (rand(1, 10) <= 7);
-
-                    if ($isSuccess) {
-                        $mockResponse = [
-                            'ResponseCode' => '0',
-                            'ResponseDescription' => 'The service request has been accepted successfully',
-                            'MerchantRequestID' => $merchantRequestId,
-                            'CheckoutRequestID' => $checkoutRequestId,
-                            'ResultCode' => '0',
-                            'ResultDesc' => 'The service request is processed successfully.',
-                            'MpesaReceiptNumber' => 'MPESA' . rand(10000000, 99999999),
-                            'PhoneNumber' => session()->get('mpesa_phone', '254712345678'),
-                            'Amount' => \Cache::get('mpesa_amount_' . $checkoutRequestId, 1),
-                            'TransactionDate' => date('YmdHis')
-                        ];
-
-                        Log::info('Mock transaction status (success)', ['response' => $mockResponse]);
-                        return $mockResponse;
-                    } else {
-                        $mockResponse = [
-                            'ResponseCode' => '0',
-                            'ResponseDescription' => 'The service request has been accepted successfully',
-                            'MerchantRequestID' => $merchantRequestId,
-                            'CheckoutRequestID' => $checkoutRequestId,
-                            'ResultCode' => '1032',
-                            'ResultDesc' => 'Request cancelled by user'
-                        ];
-
-                        Log::info('Mock transaction status (cancelled)', ['response' => $mockResponse]);
-                        return $mockResponse;
-                    }
-                }
-            }
-
             throw $e;
         }
     }

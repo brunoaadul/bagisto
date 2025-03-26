@@ -117,9 +117,26 @@ class MpesaController extends Controller
             ]);
         } catch (\Exception $e) {
             Log::error('STK Push Exception: ' . $e->getMessage());
+
+            // Extract the error message from the exception
+            $errorMessage = $e->getMessage();
+
+            // Check if it's a specific Safaricom API error
+            if (strpos($errorMessage, 'Failed to initiate STK push:') !== false) {
+                // Extract the specific error message from Safaricom
+                $safaricomError = str_replace('Failed to initiate STK push: ', '', $errorMessage);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'M-Pesa Error: ' . $safaricomError,
+                    'error_details' => $errorMessage
+                ]);
+            }
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to initiate payment. Please try again later.'
+                'message' => 'Failed to initiate payment. Please try again later.',
+                'error_details' => $errorMessage
             ]);
         }
     }
@@ -356,9 +373,26 @@ class MpesaController extends Controller
             ]);
         } catch (\Exception $e) {
             Log::error('Mpesa status check exception: ' . $e->getMessage());
+
+            // Extract the error message from the exception
+            $errorMessage = $e->getMessage();
+
+            // Check if it's a specific Safaricom API error
+            if (strpos($errorMessage, 'Failed to check transaction status:') !== false) {
+                // Extract the specific error message from Safaricom
+                $safaricomError = str_replace('Failed to check transaction status: ', '', $errorMessage);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'M-Pesa Error: ' . $safaricomError,
+                    'error_details' => $errorMessage
+                ]);
+            }
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to check transaction status'
+                'message' => 'Failed to check transaction status. Please try again later.',
+                'error_details' => $errorMessage
             ]);
         }
     }
