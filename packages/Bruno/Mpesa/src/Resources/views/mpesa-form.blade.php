@@ -88,42 +88,42 @@
 
 .mpesa-header {
     background-color: #f8f9fa;
-    padding: 18px 15px;
+    padding: 12px 15px;
     border-bottom: 1px solid #e5e7eb;
     display: flex;
     align-items: center;
 }
 
 .mpesa-logo {
-    margin-right: 15px;
+    margin-right: 10px;
 }
 
 .mpesa-logo img {
-    height: 40px;
+    height: 32px;
     width: auto;
 }
 
 .mpesa-title {
-    font-size: 22px; /* Larger title */
+    font-size: 18px; /* Slightly smaller for better fit */
     font-weight: 700; /* Bolder text */
     color: #333;
     margin: 0;
 }
 
 .mpesa-body {
-    padding: 20px 15px;
+    padding: 15px;
 }
 
 .mpesa-form-group {
-    margin-bottom: 25px;
+    margin-bottom: 15px;
 }
 
 .mpesa-form-group label {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
     font-weight: 600;
     color: #333;
-    font-size: 20px; /* Much larger font size */
+    font-size: 18px; /* Slightly smaller for better fit */
 }
 
 .mpesa-hint {
@@ -144,16 +144,16 @@
 
 .mpesa-input {
     width: 100%;
-    padding: 15px 20px;
+    padding: 12px 15px;
     border: 1px solid #d1d5db;
     border-radius: 8px;
-    font-size: 22px; /* Much larger font size */
+    font-size: 20px; /* Slightly smaller for better fit */
     transition: all 0.2s;
     box-sizing: border-box;
     -webkit-appearance: none; /* Removes iOS styling */
-    height: 70px; /* Much taller input for better visibility */
+    height: 60px; /* Slightly shorter for better fit */
     max-width: 100%;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
 }
 
 .mpesa-input:focus {
@@ -188,16 +188,16 @@
 .mpesa-info-box {
     background-color: #f9fafb;
     border-radius: 8px;
-    padding: 15px;
-    margin-bottom: 25px;
+    padding: 10px;
+    margin-bottom: 15px;
     border: 1px solid #e5e7eb;
 }
 
 .mpesa-info-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 12px;
-    font-size: 18px; /* Larger info text */
+    margin-bottom: 5px;
+    font-size: 16px; /* Slightly smaller for better fit */
 }
 
 .mpesa-info-row:last-child {
@@ -215,30 +215,7 @@
 }
 
 .mpesa-instructions {
-    margin-bottom: 25px;
-    padding: 15px;
-    background-color: #f0f9ff;
-    border-radius: 8px;
-    border: 1px solid #e0f2fe;
-}
-
-.mpesa-instructions-title {
-    font-weight: 600;
-    color: #0369a1;
-    margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 20px; /* Larger title */
-}
-
-.mpesa-steps {
-    margin: 0;
-    padding-left: 25px;
-    font-size: 18px; /* Larger list text */
-}
-
-.mpesa-steps li {
-    margin-bottom: 10px;
-    color: #334155;
+    display: none; /* Hide instructions on mobile to save space */
 }
 
 .mpesa-steps li:last-child {
@@ -249,24 +226,24 @@
     display: flex;
     justify-content: center;
     padding: 0 15px;
-    margin-top: 35px;
-    margin-bottom: 35px;
+    margin-top: 15px;
+    margin-bottom: 15px;
 }
 
 .mpesa-button {
     background-color: #43B02A;
     color: white;
     border: none;
-    border-radius: 10px;
-    padding: 20px;
-    font-size: 24px; /* Much larger button text */
+    border-radius: 8px;
+    padding: 15px;
+    font-size: 22px; /* Slightly smaller for better fit */
     font-weight: 700; /* Bolder text */
     cursor: pointer;
     transition: background-color 0.2s;
     width: 100%;
     -webkit-appearance: none; /* Removes iOS styling */
     text-align: center;
-    height: 80px; /* Much taller button */
+    height: 65px; /* Slightly shorter for better fit */
     max-width: 100%;
     touch-action: manipulation; /* Improves touch response */
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15); /* More prominent shadow */
@@ -363,16 +340,31 @@
     }
 
     .mpesa-instructions {
+        display: block; /* Show instructions on desktop */
         padding: 20px;
         margin-bottom: 25px;
+        background-color: #f0f9ff;
+        border-radius: 8px;
+        border: 1px solid #e0f2fe;
     }
 
     .mpesa-instructions-title {
+        font-weight: 600;
+        color: #0369a1;
+        margin-top: 0;
+        margin-bottom: 10px;
         font-size: 18px;
     }
 
     .mpesa-steps {
+        margin: 0;
+        padding-left: 25px;
         font-size: 16px;
+    }
+
+    .mpesa-steps li {
+        margin-bottom: 10px;
+        color: #334155;
     }
 
     .mpesa-actions {
