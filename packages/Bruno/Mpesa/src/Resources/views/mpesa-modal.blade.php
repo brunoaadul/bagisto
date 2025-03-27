@@ -1,4 +1,7 @@
 <!-- M-Pesa Payment Modal -->
+<!-- Prevent zooming on mobile -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
 <div id="mpesa-payment-modal" class="mpesa-modal" style="display: none;">
     <div class="mpesa-modal-content">
         <span class="mpesa-modal-close">&times;</span>
@@ -145,28 +148,29 @@
 
 /* Form Styles */
 .form-group {
-    margin-bottom: 20px;
+    margin-bottom: 25px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     font-weight: 500;
     color: #333;
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .form-control {
     width: 100%;
-    padding: 12px;
+    padding: 12px 15px;
     border: 1px solid #ddd;
     border-radius: 6px;
-    font-size: 16px;
+    font-size: 18px; /* Larger font size to prevent zoom */
     transition: all 0.2s;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     box-sizing: border-box;
     -webkit-appearance: none; /* Removes iOS styling */
-    height: 48px; /* Taller input for better touch targets */
+    height: 56px; /* Taller input for better touch targets */
+    max-width: 100%;
 }
 
 .form-control:focus {

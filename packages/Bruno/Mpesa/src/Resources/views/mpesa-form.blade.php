@@ -2,6 +2,9 @@
 
 {!! view_render_event('bagisto.shop.checkout.payment.mpesa.before') !!}
 
+<!-- Prevent zooming on mobile -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
 <div class="mpesa-payment-container">
     <div class="mpesa-header">
         <div class="mpesa-logo">
@@ -112,23 +115,23 @@
 }
 
 .mpesa-form-group {
-    margin-bottom: 18px;
+    margin-bottom: 25px;
 }
 
 .mpesa-form-group label {
     display: block;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     font-weight: 500;
     color: #333;
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .mpesa-hint {
     font-weight: normal;
-    font-size: 13px;
+    font-size: 14px;
     color: #666;
     display: block;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
 .required {
@@ -141,14 +144,15 @@
 
 .mpesa-input {
     width: 100%;
-    padding: 12px;
+    padding: 12px 15px;
     border: 1px solid #d1d5db;
     border-radius: 6px;
-    font-size: 16px;
+    font-size: 18px; /* Larger font size to prevent zoom */
     transition: all 0.2s;
     box-sizing: border-box;
     -webkit-appearance: none; /* Removes iOS styling */
-    height: 48px; /* Taller input for better touch targets */
+    height: 56px; /* Taller input for better touch targets */
+    max-width: 100%;
 }
 
 .mpesa-input:focus {
