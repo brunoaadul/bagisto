@@ -95,7 +95,7 @@ If you're having trouble connecting to the Safaricom API:
 
 ## Support
 
-For support, please contact [your contact information].
+For support, please contact me atbrunoadul@gmail.com
 
 ## License
 
