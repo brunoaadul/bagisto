@@ -5,7 +5,7 @@ return [
         'code'        => 'mpesa',
         'title'       => 'Mpesa',
         'description' => 'Pay via Mpesa STK Push',
-        'class'       => 'Bruno\Mpesa\Payment\Mpesa',
+        'class'       => 'App\Payment\Mpesa',
         'active'      => true,
         'sort'        => 8,
     ],

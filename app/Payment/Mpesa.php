@@ -1,6 +1,6 @@
 <?php
 
-namespace Bruno\Mpesa\Payment;
+namespace App\Payment;
 
 use Webkul\Payment\Payment\Payment;
 use Illuminate\Support\Facades\Storage;

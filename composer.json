@@ -47,8 +47,7 @@
         "shetabit/visitor": "^4.1",
         "spatie/laravel-backup": "^9.2",
         "spatie/laravel-responsecache": "^7.4",
-        "spatie/laravel-sitemap": "^6.2",
-        "bruno/mpesa": "*"
+        "spatie/laravel-sitemap": "^6.2"
     },
     "require-dev": {
         "bagisto/laravel-datafaker": "dev-master",
@@ -96,7 +95,8 @@
             "Webkul\\SocialShare\\": "packages/Webkul/SocialShare/src",
             "Webkul\\Tax\\": "packages/Webkul/Tax/src",
             "Webkul\\Theme\\": "packages/Webkul/Theme/src",
-            "Webkul\\User\\": "packages/Webkul/User/src"
+            "Webkul\\User\\": "packages/Webkul/User/src",
+            "Brunoadul\\Mpesa\\": "packages/Brunoadul/Mpesa/src"
         }
     },
     "autoload-dev": {

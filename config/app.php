@@ -236,7 +236,7 @@ return [
         Webkul\Tax\Providers\TaxServiceProvider::class,
         Webkul\Theme\Providers\ThemeServiceProvider::class,
         Webkul\User\Providers\UserServiceProvider::class,
-        Bruno\Mpesa\Providers\MpesaServiceProvider::class,
+        Brunoadul\Mpesa\Providers\MpesaServiceProvider::class,
     ])->toArray(),
 
     /*

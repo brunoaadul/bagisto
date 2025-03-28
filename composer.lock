@@ -282,11 +282,11 @@
             "time": "2025-02-28T13:11:00+00:00"
         },
         {
-            "name": "bruno/mpesa",
+            "name": "brunoadul/mpesa",
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/Bruno/Mpesa",
+                "url": "packages/Brunoadul/Mpesa",
                 "reference": "7c91a170eebb08d56ddf38c65466447adce1cf46"
             },
             "require": {
@@ -296,13 +296,13 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "Bruno\\Mpesa\\Providers\\MpesaServiceProvider"
+                        "Brunoadul\\Mpesa\\Providers\\MpesaServiceProvider"
                     ]
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Bruno\\Mpesa\\": "src/"
+                    "Brunoadul\\Mpesa\\": "src/"
                 }
             },
             "license": [
@@ -310,7 +310,7 @@
             ],
             "authors": [
                 {
-                    "name": "Bruno",
+                    "name": "Brunoadul",
                     "email": "brunoadul@gmail.com"
                 }
             ],

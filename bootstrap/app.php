@@ -1,5 +1,11 @@
 <?php
 
+// Set default timezone early to avoid warnings
+$timezone = env('APP_TIMEZONE', 'Africa/Nairobi');
+if ($timezone) {
+    date_default_timezone_set($timezone);
+}
+
 /*
 |--------------------------------------------------------------------------
 | Create The Application
