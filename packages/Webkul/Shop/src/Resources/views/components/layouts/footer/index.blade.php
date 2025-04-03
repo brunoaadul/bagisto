@@ -138,4 +138,9 @@
     </div>
 </footer>
 
+<!-- Agent AI Chat Bubble -->
+@if(isset($showAgentChatBubble) && $showAgentChatBubble && View::exists('agent_ai::shop.chat-bubble'))
+    @include('agent_ai::shop.chat-bubble')
+@endif
+
 {!! view_render_event('bagisto.shop.layout.footer.after') !!}
