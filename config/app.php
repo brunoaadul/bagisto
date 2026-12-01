@@ -218,6 +218,10 @@ return [
         Webkul\DataGrid\Providers\DataGridServiceProvider::class,
         Webkul\DataTransfer\Providers\DataTransferServiceProvider::class,
         Webkul\DebugBar\Providers\DebugBarServiceProvider::class,
+
+        /**
+         * Custom package service providers.
+         */
         Webkul\FPC\Providers\FPCServiceProvider::class,
         Webkul\Installer\Providers\InstallerServiceProvider::class,
         Webkul\Inventory\Providers\InventoryServiceProvider::class,
