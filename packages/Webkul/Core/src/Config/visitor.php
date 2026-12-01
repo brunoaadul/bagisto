@@ -34,4 +34,10 @@ return [
         'jenssegers' => \Shetabit\Visitor\Drivers\JenssegersAgent::class,
         'UAParser'   => \Shetabit\Visitor\Drivers\UAParser::class,
     ],
+
+    'geoip' => false,
+    'resolver' => 'null',
+    'resolvers' => [
+        'null' => \Shetabit\Visitor\Resolvers\GeoIp\NullResolver::class,
+    ],
 ];
